@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Messages about a wrong name or address come from Connections. -->
+<resources>
+    <string name="title">Pi Roam</string>
+    <string name="tagline">Unofficial Android companion</string>
+
+    <string name="radius_title">Radius</string>
+    <string name="radius_body">Reach the Pis you connected to Radius. On your computer, first turn on Remote access in Pi Roam under Global → Radius.</string>
+    <string name="open_radius">Open Radius</string>
+
+    <string name="your_pis">Your Pis</string>
+    <string name="direct_only">Direct HTTPS only</string>
+    <string name="no_pis">Add a Pi that has its own HTTPS address. A localhost address won’t work here: on a phone, it means the phone itself.</string>
+    <string name="open_pi">Open %1$s, %2$s</string>
+    <string name="remove">Remove</string>
+    <string name="remove_pi">Remove %1$s</string>
+    <string name="removed">Removed “%1$s”. This doesn’t sign your browser out.</string>
+    <string name="saved">Saved “%1$s”.</string>
+    <string name="undo">Undo</string>
+
+    <string name="add_pi">Add Pi</string>
+    <string name="add_pi_button">+ Add Pi</string>
+    <string name="name">Name</string>
+    <string name="address">HTTPS address</string>
+    <string name="address_hint" translatable="false">https://pi.example.com</string>
+    <string name="address_help">Your phone must be able to reach this address. For Radius Pis, use Open Radius.</string>
+    <string name="sign_in_help">To sign in, choose Sign in another device in Pi Roam on your computer and open its one-time link in this phone’s default browser. Never paste that link or a token here.</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="address_saved">This address is already saved as “%1$s”.</string>
+    <string name="address_radius">Radius Pis can’t be saved here. Use Open Radius instead.</string>
+
+    <string name="footer">Your browser handles sign-in, sessions and downloads. This app saves only the names and addresses you add.</string>
+</resources>

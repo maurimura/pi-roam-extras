@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The palette of docs/preview.svg. themes.xml uses it too. -->
+<resources>
+    <color name="pi_paper">#FAF6EE</color>
+    <color name="pi_card">#FFFDF8</color>
+    <color name="pi_ink">#231E19</color>
+    <color name="pi_muted">#6B5F53</color>
+    <color name="pi_line">#E3D8C8</color>
+    <color name="pi_field_line">#8A7B69</color>
+    <color name="pi_button_line">#B9A993</color>
+    <color name="pi_accent">#A8492C</color>
+    <color name="pi_on_accent">#FFFFFF</color>
+    <color name="pi_error">#A3261C</color>
+    <bool name="light_system_bars">true</bool>
+</resources>

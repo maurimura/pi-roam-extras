@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" width="1600" height="1100" role="img" aria-labelledby="title desc" font-family="Roboto,'Adwaita Sans',Inter,'Helvetica Neue',Arial,sans-serif">
+<title id="title">Pi Roam unofficial Android companion: design concept</title>
+<desc id="desc">Concept illustration, not a screenshot. Left phone, light mode: an Open Radius card, a saved sample Pi and an Add Pi button. Right phone, dark mode: the Add Pi form with name and HTTPS address fields.</desc>
+<defs><filter id="sh" x="-30%" y="-15%" width="160%" height="135%"><feDropShadow dx="0" dy="24" stdDeviation="26" flood-color="#4A3422" flood-opacity=".26"/></filter></defs>
+<rect x="0" y="0" width="1600" height="1100" rx="0" fill="#EFE7DA" />
+<rect x="1003" y="0" width="597" height="1100" rx="0" fill="#E4D8C6" />
+<text x="88" y="150" font-size="14" font-weight="700" fill="#A8492C" letter-spacing="2.4">DESIGN CONCEPT</text>
+<text x="84" y="244" font-size="76" font-weight="400" fill="#231E19" font-family="Georgia,'Noto Serif','Liberation Serif',serif" letter-spacing="-1.8">Your Pis,</text>
+<text x="84" y="320" font-size="76" font-weight="400" fill="#231E19" font-family="Georgia,'Noto Serif','Liberation Serif',serif" letter-spacing="-1.8">from your</text>
+<text x="84" y="396" font-size="76" font-weight="400" fill="#231E19" font-family="Georgia,'Noto Serif','Liberation Serif',serif" letter-spacing="-1.8">phone.</text>
+<text x="88" y="466" font-size="20" font-weight="400" fill="#5E5348" >A small native launcher for Radius</text>
+<text x="88" y="497" font-size="20" font-weight="400" fill="#5E5348" >and the direct HTTPS Pis you save.</text>
+<text x="88" y="528" font-size="20" font-weight="400" fill="#5E5348" >Your browser does the rest.</text>
+<path d="M88 584h330" stroke="#CDBEA9"/>
+<text x="88" y="626" font-size="17" font-weight="700" fill="#231E19" >Opens in your browser</text>
+<text x="88" y="651" font-size="16" font-weight="400" fill="#6B5F53" >Pages, sign-in and downloads stay there.</text>
+<text x="88" y="698" font-size="17" font-weight="700" fill="#231E19" >Saves only names and addresses</text>
+<text x="88" y="723" font-size="16" font-weight="400" fill="#6B5F53" >No passwords or tokens in the app.</text>
+<text x="88" y="770" font-size="17" font-weight="700" fill="#231E19" >Follows your system theme</text>
+<text x="88" y="795" font-size="16" font-weight="400" fill="#6B5F53" >Light and dark, shown side by side.</text>
+<text x="88" y="962" font-size="14" font-weight="400" fill="#6B5F53" >Concept illustration, not a screenshot.</text>
+<text x="88" y="984" font-size="14" font-weight="400" fill="#6B5F53" >“Studio Pi” is a sample entry.</text>
+<text x="88" y="1006" font-size="14" font-weight="400" fill="#6B5F53" >Unofficial project.</text>
+<g transform="translate(530 114)">
+<rect x="0" y="0" width="412" height="872" rx="58" fill="#15120F" filter="url(#sh)"/>
+<rect x="1" y="1" width="410" height="870" rx="57" fill="none" stroke="#4A4038" stroke-width="1.5"/>
+<rect x="11" y="11" width="390" height="850" rx="47" fill="#FAF6EE" />
+<circle cx="206" cy="35" r="7" fill="#0B0908"/>
+<g transform="translate(11 11)">
+<rect x="135" y="832" width="120" height="4" rx="2" fill="#231E19" opacity=".55"/>
+<rect x="24" y="62" width="46" height="46" rx="13.34" fill="#231E19" />
+<path transform="translate(24 62) scale(1.0454545454545454)" d="M12 16.5h20M17.5 16.5v13.5M27 16.5v10.2q0 3.3 3.6 3.3" fill="none" stroke="#FAF6EE" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="84" y="83" font-size="23" font-weight="700" fill="#231E19" letter-spacing="-.3">Pi Roam</text>
+<text x="84" y="104" font-size="14" font-weight="400" fill="#6B5F53" >Unofficial Android companion</text>
+<rect x="20" y="142" width="350" height="214" rx="24" fill="#FFFDF8" stroke="#E3D8C8"/>
+<text x="42" y="184" font-size="25" font-weight="400" fill="#231E19" font-family="Georgia,'Noto Serif','Liberation Serif',serif" >Radius</text>
+<text x="42" y="215" font-size="16" font-weight="400" fill="#6B5F53" >Sign in to reach your Radius Pis.</text>
+<text x="42" y="238" font-size="16" font-weight="400" fill="#6B5F53" >It opens in your browser.</text>
+<rect x="42" y="278" width="306" height="54" rx="27" fill="#A8492C" />
+<text x="195" y="311" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">Open Radius</text>
+<text x="24" y="408" font-size="20" font-weight="700" fill="#231E19" >Your Pis</text>
+<text x="366" y="408" font-size="14" font-weight="400" fill="#6B5F53" text-anchor="end">Direct HTTPS only</text>
+<rect x="20" y="428" width="350" height="86" rx="20" fill="#FFFDF8" stroke="#E3D8C8"/>
+<text x="42" y="465" font-size="17" font-weight="700" fill="#231E19" >Studio Pi</text>
+<text x="42" y="489" font-size="15" font-weight="400" fill="#6B5F53" >studio.example.com</text>
+<text x="348" y="477" font-size="15" font-weight="500" fill="#A8492C" text-anchor="end">Remove</text>
+<rect x="20.75" y="530.75" width="348.5" height="54" rx="27" fill="none" stroke="#B9A993" stroke-width="1.5"/>
+<text x="195" y="564" font-size="17" font-weight="700" fill="#231E19" text-anchor="middle">+ Add Pi</text>
+<text x="195" y="768" font-size="14" font-weight="400" fill="#6B5F53" text-anchor="middle">Sign-in, sessions and downloads</text>
+<text x="195" y="789" font-size="14" font-weight="400" fill="#6B5F53" text-anchor="middle">are handled by your browser.</text>
+</g></g>
+<g transform="translate(1064 114)">
+<rect x="0" y="0" width="412" height="872" rx="58" fill="#15120F" filter="url(#sh)"/>
+<rect x="1" y="1" width="410" height="870" rx="57" fill="none" stroke="#5A4E44" stroke-width="1.5"/>
+<rect x="11" y="11" width="390" height="850" rx="47" fill="#1B1714" />
+<circle cx="206" cy="35" r="7" fill="#0B0908"/>
+<g transform="translate(11 11)">
+<rect x="135" y="832" width="120" height="4" rx="2" fill="#F3EBDF" opacity=".55"/>
+<rect x="24" y="62" width="46" height="46" rx="13.34" fill="#F3EBDF" />
+<path transform="translate(24 62) scale(1.0454545454545454)" d="M12 16.5h20M17.5 16.5v13.5M27 16.5v10.2q0 3.3 3.6 3.3" fill="none" stroke="#1B1714" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="84" y="83" font-size="23" font-weight="700" fill="#F3EBDF" letter-spacing="-.3">Pi Roam</text>
+<text x="84" y="104" font-size="14" font-weight="400" fill="#B8AA9A" >Unofficial Android companion</text>
+<rect x="20" y="142" width="350" height="390" rx="24" fill="#26201C" stroke="#3B322B"/>
+<text x="42" y="184" font-size="25" font-weight="400" fill="#F3EBDF" font-family="Georgia,'Noto Serif','Liberation Serif',serif" >Add Pi</text>
+<text x="42" y="220" font-size="14" font-weight="500" fill="#B8AA9A" >Name</text>
+<rect x="42" y="230" width="306" height="52" rx="14" fill="#1B1714" stroke="#75685C"/>
+<text x="58" y="262" font-size="16" font-weight="400" fill="#F3EBDF" >Studio Pi</text>
+<text x="42" y="312" font-size="14" font-weight="500" fill="#E79A7C" >HTTPS address</text>
+<rect x="42" y="322" width="306" height="52" rx="14" fill="#1B1714" stroke="#E79A7C" stroke-width="2"/>
+<text x="58" y="354" font-size="16" fill="#F3EBDF">https://studio.example.com<tspan fill="#E79A7C" dx="1">|</tspan></text>
+<text x="42" y="401" font-size="14" font-weight="400" fill="#B8AA9A" >Your phone must be able to reach this</text>
+<text x="42" y="421" font-size="14" font-weight="400" fill="#B8AA9A" >address. For Radius Pis, use Open Radius.</text>
+<rect x="42" y="452" width="146" height="54" rx="27" fill="none" stroke="#75685C" stroke-width="1.5"/>
+<text x="115" y="485" font-size="16" font-weight="700" fill="#F3EBDF" text-anchor="middle">Cancel</text>
+<rect x="202" y="452" width="146" height="54" rx="27" fill="#E79A7C" />
+<text x="275" y="485" font-size="16" font-weight="700" fill="#2A150D" text-anchor="middle">Save</text>
+<path d="M0 556H390V803a47 47 0 0 1-47 47H47a47 47 0 0 1-47-47z" fill="#14110F"/>
+<rect x="8.0" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="24.6" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">q</text>
+<rect x="45.8" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="62.4" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">w</text>
+<rect x="83.6" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="100.2" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">e</text>
+<rect x="121.4" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="138.0" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">r</text>
+<rect x="159.2" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="175.8" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">t</text>
+<rect x="197.0" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="213.6" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">y</text>
+<rect x="234.8" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="251.4" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">u</text>
+<rect x="272.6" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="289.2" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">i</text>
+<rect x="310.4" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="327.0" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">o</text>
+<rect x="348.2" y="570" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="364.8" y="600" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">p</text>
+<rect x="27.0" y="627" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="43.6" y="657" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">a</text>
+<rect x="64.8" y="627" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="81.4" y="657" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">s</text>
+<rect x="102.6" y="627" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="119.2" y="657" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">d</text>
+<rect x="140.4" y="627" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="157.0" y="657" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">f</text>
+<rect x="178.2" y="627" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="194.8" y="657" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">g</text>
+<rect x="216.0" y="627" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="232.6" y="657" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">h</text>
+<rect x="253.8" y="627" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="270.4" y="657" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">j</text>
+<rect x="291.6" y="627" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="308.2" y="657" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">k</text>
+<rect x="329.4" y="627" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="346.0" y="657" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">l</text>
+<rect x="64.6" y="684" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="81.2" y="714" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">z</text>
+<rect x="102.4" y="684" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="119.0" y="714" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">x</text>
+<rect x="140.2" y="684" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="156.8" y="714" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">c</text>
+<rect x="178.0" y="684" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="194.6" y="714" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">v</text>
+<rect x="215.8" y="684" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="232.4" y="714" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">b</text>
+<rect x="253.6" y="684" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="270.2" y="714" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">n</text>
+<rect x="291.4" y="684" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="308.0" y="714" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">m</text>
+<rect x="8" y="684" width="50" height="48" rx="8" fill="#3B322B" />
+<text x="33.0" y="714" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">⇧</text>
+<rect x="332" y="684" width="50" height="48" rx="8" fill="#3B322B" />
+<text x="357.0" y="714" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">⌫</text>
+<rect x="8" y="741" width="54" height="48" rx="8" fill="#3B322B" />
+<text x="35.0" y="771" font-size="14" font-weight="400" fill="#F3EBDF" text-anchor="middle">?123</text>
+<rect x="67" y="741" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="83.6" y="771" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">/</text>
+<rect x="105" y="741" width="184" height="48" rx="8" fill="#2D2621" />
+<rect x="294" y="741" width="33.2" height="48" rx="8" fill="#2D2621" />
+<text x="310.6" y="771" font-size="18" font-weight="400" fill="#F3EBDF" text-anchor="middle">.</text>
+<rect x="332" y="741" width="50" height="48" rx="8" fill="#E79A7C" />
+<text x="357.0" y="771" font-size="18" font-weight="400" fill="#2A150D" text-anchor="middle">✓</text>
+<rect x="135" y="832" width="120" height="4" rx="2" fill="#F3EBDF" opacity=".55"/>
+</g></g>
+<text x="736" y="1032" font-size="15" font-weight="500" fill="#5E5348" text-anchor="middle">Launcher, light</text>
+<text x="1270" y="1032" font-size="15" font-weight="500" fill="#5E5348" text-anchor="middle">Add Pi, dark</text>
+</svg>

@@ -1,0 +1,16 @@
+.gradle/
+build/
+.idea/
+.kotlin/
+*.iml
+.DS_Store
+
+# Machine-specific SDK path
+local.properties
+
+# Signing material and packages
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The colors and light_system_bars are in colors.xml, light and night. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.PiRoam" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/pi_paper</item>
+        <item name="android:colorPrimaryDark">@color/pi_paper</item>
+        <item name="android:colorAccent">@color/pi_accent</item>
+        <item name="android:colorBackground">@color/pi_paper</item>
+        <item name="android:windowBackground">@color/pi_paper</item>
+        <item name="android:textColorPrimary">@color/pi_ink</item>
+        <item name="android:textColorSecondary">@color/pi_muted</item>
+        <item name="android:statusBarColor">@color/pi_paper</item>
+        <item name="android:navigationBarColor">@color/pi_paper</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/light_system_bars</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+    </style>
+</resources>
