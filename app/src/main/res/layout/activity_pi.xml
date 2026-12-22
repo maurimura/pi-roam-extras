@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/pi_paper"
+    android:orientation="vertical">
+
+    <!-- Only while another site shows, such as a sign-in service: says whose page it is. -->
+    <LinearLayout
+        android:id="@+id/site"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/pi_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/site_host"
+            style="@style/Body"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:textDirection="ltr" />
+
+        <Button
+            android:id="@+id/site_close"
+            style="@style/ActionBase"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:text="@string/back_to_radius"
+            android:textColor="@color/pi_accent"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/page"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:id="@+id/offline"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/pi_paper"
+            android:clickable="true"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/CardTitle"
+                android:gravity="center"
+                android:text="@string/offline_title" />
+
+            <TextView
+                style="@style/Body"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="@string/offline_body" />
+
+            <Button
+                android:id="@+id/retry"
+                style="@style/ActionPrimary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/retry" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

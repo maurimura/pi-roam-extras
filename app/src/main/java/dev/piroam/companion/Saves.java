@@ -1,0 +1,165 @@
+package dev.piroam.companion;
+
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.MimeTypeMap;
+import android.webkit.WebView;
+import android.widget.Toast;
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebMessageCompat;
+import androidx.webkit.WebViewCompat;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Writes the files a page saves, sent piece by piece by {@code assets/saves.js}. The page fetches them, not Android's
+ * download manager: a Pi's download address works once, and a picture's is the page's own.
+ */
+final class Saves implements WebViewCompat.WebMessageListener {
+    private static final class Save {
+        String name;
+        Uri uri;
+        File file;
+        OutputStream out;
+    }
+
+    private final Context context;
+    private final Map<String, Save> open = new HashMap<>();
+    private final ExecutorService disk = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    Saves(Context context) {
+        this.context = context.getApplicationContext();
+    }
+
+    @Override
+    public void onPostMessage(
+            WebView view, WebMessageCompat message, Uri origin, boolean mainFrame, JavaScriptReplyProxy reply) {
+        if (!Shell.isTrusted(origin.toString())) return;
+        String text = message.getData();
+        if (text != null && !disk.isShutdown()) disk.execute(() -> take(text, reply));
+    }
+
+    /** Drops what is half written. */
+    void close() {
+        disk.execute(() -> {
+            for (Save save : open.values()) drop(save);
+            open.clear();
+        });
+        disk.shutdown();
+    }
+
+    private void take(String text, JavaScriptReplyProxy reply) {
+        String id = "";
+        Save save = null;
+        try {
+            JSONObject message = new JSONObject(text);
+            id = message.getString("id");
+            save = open.get(id);
+            switch (message.getString("kind")) {
+                case "start":
+                    save = new Save();
+                    save.name = Shell.fileName(message.optString("name"));
+                    open.put(id, save);
+                    start(save);
+                    tell(context.getString(R.string.saving, save.name));
+                    break;
+                case "piece":
+                    if (save == null) throw new IOException("no such save");
+                    save.out.write(Base64.decode(message.getString("data"), Base64.DEFAULT));
+                    break;
+                case "end":
+                    if (save == null) throw new IOException("no such save");
+                    finish(save);
+                    open.remove(id);
+                    break;
+                default:
+                    throw new IOException("failed in the page");
+            }
+            answer(reply, id, true);
+        } catch (IOException | JSONException | RuntimeException error) {
+            open.remove(id);
+            if (save != null) {
+                drop(save);
+                tell(context.getString(R.string.save_failed, save.name));
+            }
+            answer(reply, id, false);
+        }
+    }
+
+    private void start(Save save) throws IOException {
+        if (Build.VERSION.SDK_INT >= 29) {
+            int dot = save.name.lastIndexOf('.');
+            String type = dot < 0 ? null : MimeTypeMap.getSingleton()
+                    .getMimeTypeFromExtension(save.name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
+            ContentValues row = new ContentValues();
+            row.put(MediaStore.Downloads.DISPLAY_NAME, save.name);
+            row.put(MediaStore.Downloads.MIME_TYPE, type == null ? "application/octet-stream" : type);
+            row.put(MediaStore.Downloads.IS_PENDING, 1);
+            ContentResolver files = context.getContentResolver();
+            save.uri = files.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, row);
+            if (save.uri == null) throw new IOException("no place for it");
+            save.out = files.openOutputStream(save.uri);
+        } else {
+            File folder = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (folder == null) throw new IOException("no storage");
+            save.file = new File(folder, save.name);
+            for (int i = 1; save.file.exists(); i++) save.file = new File(folder, i + "-" + save.name);
+            save.out = new FileOutputStream(save.file);
+        }
+        if (save.out == null) throw new IOException("can't write");
+    }
+
+    private void finish(Save save) throws IOException {
+        save.out.close();
+        if (Build.VERSION.SDK_INT >= 29) {
+            ContentValues row = new ContentValues();
+            row.put(MediaStore.Downloads.IS_PENDING, 0);
+            context.getContentResolver().update(save.uri, row, null, null);
+            tell(context.getString(R.string.saved_file, save.name));
+        } else {
+            tell(context.getString(R.string.saved_file_private, save.name));
+        }
+    }
+
+    private void drop(Save save) {
+        try {
+            if (save.out != null) save.out.close();
+        } catch (IOException ignored) {
+            // It is deleted next.
+        }
+        if (save.uri != null) context.getContentResolver().delete(save.uri, null, null);
+        if (save.file != null && !save.file.delete()) save.file.deleteOnExit();
+    }
+
+    private void answer(JavaScriptReplyProxy reply, String id, boolean ok) {
+        String text = (ok ? "ok " : "no ") + id;
+        main.post(() -> {
+            try {
+                reply.postMessage(text);
+            } catch (RuntimeException gone) {
+                // The page left meanwhile.
+            }
+        });
+    }
+
+    private void tell(String text) {
+        main.post(() -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show());
+    }
+}

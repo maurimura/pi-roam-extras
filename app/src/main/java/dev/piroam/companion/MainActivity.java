@@ -1,6 +1,8 @@
 package dev.piroam.companion;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Insets;
 import android.os.Build;
@@ -13,6 +15,8 @@ import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.webkit.CookieManager;
+import android.webkit.WebStorage;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -24,7 +28,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The launcher: opens Radius or a saved Pi in the browser. It keeps only names and checked origins, and ignores what
+ * The start screen: opens Radius in the app, or a saved Pi in the browser. It keeps only names and checked origins, and ignores what
  * its intent carries.
  */
 public final class MainActivity extends Activity {
@@ -94,7 +98,8 @@ public final class MainActivity extends Activity {
         connectError(name, nameError);
         connectError(address, addressError);
 
-        findViewById(R.id.open_radius).setOnClickListener(v -> BrowserLauncher.open(this, Connections.RADIUS));
+        findViewById(R.id.open_radius).setOnClickListener(v -> PiActivity.open(this, Connections.RADIUS + "/"));
+        findViewById(R.id.sign_out).setOnClickListener(v -> askSignOut());
         add.setOnClickListener(v -> openForm());
         findViewById(R.id.cancel).setOnClickListener(v -> closeForm());
         findViewById(R.id.save).setOnClickListener(v -> save());
@@ -105,6 +110,29 @@ public final class MainActivity extends Activity {
                     save();
                     return true;
                 });
+
+        // From the launcher, straight back to the Pi last open. Back from it comes here, as does the shortcut.
+        String last = PiActivity.last(this);
+        if (state == null && last != null && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            PiActivity.open(this, last);
+        }
+    }
+
+    private void askSignOut() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.sign_out_ask)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.sign_out_yes, (dialog, which) -> signOut())
+                .show();
+    }
+
+    private void signOut() {
+        PiActivity.forget(this);
+        CookieManager.getInstance().removeAllCookies(null);
+        CookieManager.getInstance().flush();
+        WebStorage.getInstance().deleteAllData();
+        removed = null;
+        showNotice(getString(R.string.signed_out));
     }
 
     /** Another window of the app may have changed the list, so it is read each time this one shows. */

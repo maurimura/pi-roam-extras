@@ -24,11 +24,27 @@
     <string name="address">HTTPS address</string>
     <string name="address_hint" translatable="false">https://pi.example.com</string>
     <string name="address_help">Your phone must be able to reach this address. For Radius Pis, use Open Radius.</string>
-    <string name="sign_in_help">To sign in, choose Sign in another device in Pi Roam on your computer and open its one-time link in this phone’s default browser. Never paste that link or a token here.</string>
+    <string name="sign_in_help">To sign in, choose Sign in another device in Pi Roam on your computer and open its one-time link in this phone’s default browser: a Pi added here opens there. Never paste that link or a token here.</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
     <string name="address_saved">This address is already saved as “%1$s”.</string>
     <string name="address_radius">Radius Pis can’t be saved here. Use Open Radius instead.</string>
 
-    <string name="footer">Your browser handles sign-in, sessions and downloads. This app saves only the names and addresses you add.</string>
+    <string name="footer">Radius opens in this app. The Pis you add below it open in your browser.</string>
+
+    <string name="start_screen">Start screen</string>
+    <string name="sign_out">Sign out of Radius in this app</string>
+    <string name="sign_out_ask">Sign out of Radius in this app? Your Pi and its sessions stay as they are.</string>
+    <string name="sign_out_yes">Sign out</string>
+    <string name="signed_out">Signed out of Radius in this app.</string>
+    <string name="offline_title">Can’t reach Radius</string>
+    <string name="offline_body">Check this phone’s connection, then try again.</string>
+    <string name="retry">Try again</string>
+    <string name="back_to_radius">Back to Radius</string>
+    <string name="no_app">No app on this phone can open that link.</string>
+    <string name="no_microphone">Pi Roam can’t use the microphone. Allow it in this app’s settings on your phone.</string>
+    <string name="saving">Saving %1$s…</string>
+    <string name="saved_file">Saved %1$s to Downloads.</string>
+    <string name="saved_file_private">Saved %1$s in this app’s files.</string>
+    <string name="save_failed">Couldn’t save %1$s.</string>
 </resources>
