@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Pi Roam
+Comment=Your Pi, in its own window
+Exec=@BIN@
+Icon=pi-roam-app
+Terminal=false
+Categories=Development;
+StartupNotify=true
+StartupWMClass=pi-roam-app
