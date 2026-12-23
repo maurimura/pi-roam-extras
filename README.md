@@ -21,3 +21,7 @@ Use JDK 17 and Android SDK Platform 35 with the corresponding build tools. Point
 ```
 
 The expected output is `app/build/outputs/apk/debug/app-debug.apk`. On a development phone (Android 8.0 or newer) with USB debugging enabled and authorized, install with `adb install -r app/build/outputs/apk/debug/app-debug.apk`. This is not a signed production release.
+
+## Build a release APK
+
+`./gradlew :app:assembleRelease` signs with the key named in `~/Android/keys/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), kept outside this project. Back that folder up: without the same key, a new version can't be installed over the old one. A debug build must be uninstalled before a release build goes on.
