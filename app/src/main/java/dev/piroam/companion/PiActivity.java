@@ -9,11 +9,16 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Message;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -37,6 +42,8 @@ import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Radius and the Pis in it, filling the screen. Links to other sites go to the browser. */
 public final class PiActivity extends Activity {
@@ -54,6 +61,8 @@ public final class PiActivity extends Activity {
     private ValueCallback<Uri[]> choosing;
     private PermissionRequest microphone;
     private boolean failed;
+    private int top;
+    private int bottom;
 
     static void open(Activity from, String address) {
         from.startActivity(new Intent(from, PiActivity.class).putExtra(ADDRESS, address));
@@ -79,6 +88,7 @@ public final class PiActivity extends Activity {
         offline = findViewById(R.id.offline);
         site = findViewById(R.id.site);
         siteHost = findViewById(R.id.site_host);
+        top = bottom = getColor(R.color.pi_paper);
         findViewById(R.id.retry).setOnClickListener(v -> web.reload());
         findViewById(R.id.site_close).setOnClickListener(v -> web.loadUrl(Connections.RADIUS + "/"));
         if (Build.VERSION.SDK_INT >= 30) {
@@ -86,6 +96,7 @@ public final class PiActivity extends Activity {
                 Insets edges = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+                showBars();
                 return WindowInsets.CONSUMED;
             });
         }
@@ -122,7 +133,15 @@ public final class PiActivity extends Activity {
                 || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return;
         Set<String> origins = new HashSet<>(Arrays.asList(Connections.RADIUS, "https://*.rdtun.com"));
         WebViewCompat.addWebMessageListener(web, "piRoamSaves", origins, saves);
-        try (InputStream in = getAssets().open("saves.js")) {
+        WebViewCompat.addWebMessageListener(web, "piRoamLook", origins, (view, message, origin, mainFrame, reply) -> {
+            if (Shell.isTrusted(origin.toString())) look(message.getData());
+        });
+        addScript("saves.js", origins);
+        addScript("look.js", origins);
+    }
+
+    private void addScript(String name, Set<String> origins) {
+        try (InputStream in = getAssets().open(name)) {
             ByteArrayOutputStream script = new ByteArrayOutputStream();
             byte[] piece = new byte[4096];
             for (int n = in.read(piece); n > 0; n = in.read(piece)) script.write(piece, 0, n);
@@ -130,6 +149,43 @@ public final class PiActivity extends Activity {
         } catch (IOException missing) {
             throw new IllegalStateException(missing);
         }
+    }
+
+    /** Colors the bars as the page is at its top and bottom: what a frame covers, the page in the frame says. */
+    private void look(String text) {
+        try {
+            JSONObject look = new JSONObject(text);
+            if (look.has("top")) top = 0xFF000000 | look.getInt("top");
+            if (look.has("bottom")) bottom = 0xFF000000 | look.getInt("bottom");
+        } catch (JSONException | RuntimeException malformed) {
+            return;
+        }
+        showBars();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void showBars() {
+        boolean own = site.getVisibility() == View.VISIBLE || offline.getVisibility() == View.VISIBLE;
+        int paper = getColor(R.color.pi_paper);
+        int above = own ? paper : top;
+        int below = offline.getVisibility() == View.VISIBLE ? paper : bottom;
+        // The bars are clear from Android 15 and these views show behind them; before, the bars have a color.
+        getWindow().setStatusBarColor(above);
+        getWindow().setNavigationBarColor(below);
+        View root = findViewById(R.id.root);
+        LayerDrawable halves = new LayerDrawable(new Drawable[] {new ColorDrawable(below), new ColorDrawable(above)});
+        halves.setLayerGravity(1, Gravity.TOP | Gravity.FILL_HORIZONTAL);
+        halves.setLayerHeight(1, root.getPaddingTop());
+        int[] padding = {root.getPaddingLeft(), root.getPaddingTop(), root.getPaddingRight(), root.getPaddingBottom()};
+        root.setBackground(halves);
+        // A background may bring padding of its own.
+        root.setPadding(padding[0], padding[1], padding[2], padding[3]);
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility()
+                & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if (Color.luminance(above) > 0.4f) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Color.luminance(below) > 0.4f) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decor.setSystemUiVisibility(flags);
     }
 
     @Override
@@ -190,6 +246,7 @@ public final class PiActivity extends Activity {
             boolean other = !Shell.isRadius(url);
             site.setVisibility(other ? View.VISIBLE : View.GONE);
             siteHost.setText(Shell.host(url));
+            showBars();
         }
 
         @Override
@@ -197,6 +254,7 @@ public final class PiActivity extends Activity {
             if (failed) return;
             offline.setVisibility(View.GONE);
             web.setVisibility(View.VISIBLE);
+            showBars();
         }
 
         @Override
@@ -211,6 +269,7 @@ public final class PiActivity extends Activity {
             failed = true;
             offline.setVisibility(View.VISIBLE);
             web.setVisibility(View.INVISIBLE);
+            showBars();
         }
 
         @Override

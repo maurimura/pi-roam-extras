@@ -4,7 +4,9 @@
     <style name="Theme.PiRoam" parent="android:Theme.Material.NoActionBar">
         <item name="android:colorPrimary">@color/pi_paper</item>
         <item name="android:colorPrimaryDark">@color/pi_paper</item>
-        <item name="android:colorAccent">@color/pi_accent</item>
+        <item name="android:colorAccent">@color/pi_link</item>
+        <item name="android:dialogCornerRadius" tools:targetApi="28">12dp</item>
+        <item name="android:fontFamily">@font/niphra_sans</item>
         <item name="android:colorBackground">@color/pi_paper</item>
         <item name="android:windowBackground">@color/pi_paper</item>
         <item name="android:textColorPrimary">@color/pi_ink</item>

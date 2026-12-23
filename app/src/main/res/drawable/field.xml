@@ -1,25 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MainActivity activates a field that has an error. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_activated="true">
-        <shape>
-            <solid android:color="@color/pi_paper" />
-            <stroke android:width="2dp" android:color="@color/pi_error" />
-            <corners android:radius="14dp" />
-        </shape>
-    </item>
-    <item android:state_focused="true">
-        <shape>
-            <solid android:color="@color/pi_paper" />
-            <stroke android:width="2dp" android:color="@color/pi_accent" />
-            <corners android:radius="14dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <solid android:color="@color/pi_paper" />
-            <stroke android:width="1dp" android:color="@color/pi_field_line" />
-            <corners android:radius="14dp" />
-        </shape>
-    </item>
+    <item android:state_activated="true"><shape><solid android:color="@color/pi_field" /><stroke android:width="1dp" android:color="@color/pi_error_line" /><corners android:radius="3dp" /></shape></item>
+    <item android:state_focused="true"><shape><solid android:color="@color/pi_field" /><stroke android:width="1dp" android:color="@color/pi_link_line" /><corners android:radius="3dp" /></shape></item>
+    <item><shape><solid android:color="@color/pi_field" /><stroke android:width="1dp" android:color="@color/pi_edge" /><corners android:radius="3dp" /></shape></item>
 </selector>

@@ -11,7 +11,7 @@
         android:id="@+id/site"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/pi_card"
+        android:background="@color/pi_paper"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -31,7 +31,7 @@
             android:layout_height="wrap_content"
             android:background="?android:attr/selectableItemBackground"
             android:text="@string/back_to_radius"
-            android:textColor="@color/pi_accent"
+            android:textColor="@color/pi_link"
             android:textSize="15sp" />
     </LinearLayout>
 

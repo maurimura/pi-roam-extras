@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The palette of docs/preview.svg. themes.xml uses it too. -->
+<!-- Pi Roam's own colors (Elanor's pi tokens: canvas, text, fills and borders). themes.xml uses them too. -->
 <resources>
-    <color name="pi_paper">#1B1714</color>
-    <color name="pi_card">#26201C</color>
-    <color name="pi_ink">#F3EBDF</color>
-    <color name="pi_muted">#B8AA9A</color>
-    <color name="pi_line">#3B322B</color>
-    <color name="pi_field_line">#857769</color>
-    <color name="pi_button_line">#75685C</color>
-    <color name="pi_accent">#E79A7C</color>
-    <color name="pi_on_accent">#2A150D</color>
-    <color name="pi_error">#FF9C8F</color>
+    <color name="pi_paper">#1B1B1B</color>
+    <color name="pi_ink">#F6F6F6</color>
+    <color name="pi_muted">#ABABAB</color>
+    <color name="pi_line">#464646</color>
+    <color name="pi_edge">#1FF6F6F6</color>
+    <color name="pi_field">#2E2E2E</color>
+    <color name="pi_accent">#2A6581</color>
+    <color name="pi_accent_pressed">#317B9D</color>
+    <color name="pi_on_accent">#F6F6F6</color>
+    <color name="pi_link">#78B5D4</color>
+    <color name="pi_link_line">#4C9BC1</color>
+    <color name="pi_pressed">#244C9BC1</color>
+    <color name="pi_error">#E89089</color>
+    <color name="pi_error_line">#EA5A56</color>
     <bool name="light_system_bars">false</bool>
 </resources>

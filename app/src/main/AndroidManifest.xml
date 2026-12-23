@@ -29,7 +29,7 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="Pi Roam Companion"
+        android:label="@string/title"
         android:supportsRtl="true"
         android:theme="@style/Theme.PiRoam"
         android:usesCleartextTraffic="false">

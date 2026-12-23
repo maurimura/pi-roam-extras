@@ -2,7 +2,7 @@
 <!-- Messages about a wrong name or address come from Connections. -->
 <resources>
     <string name="title">Pi Roam</string>
-    <string name="tagline">Unofficial Android companion</string>
+    <string name="tagline">For Android, unofficial</string>
 
     <string name="radius_title">Radius</string>
     <string name="radius_body">Reach the Pis you connected to Radius. On your computer, first turn on Remote access in Pi Roam under Global → Radius.</string>
@@ -30,14 +30,14 @@
     <string name="address_saved">This address is already saved as “%1$s”.</string>
     <string name="address_radius">Radius Pis can’t be saved here. Use Open Radius instead.</string>
 
-    <string name="footer">Radius opens in this app. The Pis you add below it open in your browser.</string>
+    <string name="footer">Radius opens in this app. Pis with their own address open in your browser.</string>
 
     <string name="start_screen">Start screen</string>
     <string name="sign_out">Sign out of Radius in this app</string>
     <string name="sign_out_ask">Sign out of Radius in this app? Your Pi and its sessions stay as they are.</string>
     <string name="sign_out_yes">Sign out</string>
     <string name="signed_out">Signed out of Radius in this app.</string>
-    <string name="offline_title">Can’t reach Radius</string>
+    <string name="offline_title">Pi isn’t reachable.</string>
     <string name="offline_body">Check this phone’s connection, then try again.</string>
     <string name="retry">Try again</string>
     <string name="back_to_radius">Back to Radius</string>
