@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "m.usage",
+	"version": "0.1.0",
+	"title": "Usage limits",
+	"description": "An app showing how much of each connected subscription's limits is used and when each limit resets, for the owner of this Pi."
+}

@@ -1,0 +1,73 @@
+.ring {
+	fill: none;
+	stroke-width: 2.5;
+}
+
+.rest {
+	stroke: currentColor;
+	opacity: 0.3;
+}
+
+.arc {
+	stroke: var(--semantic-color-icon-information);
+}
+
+.ring[data-level="warning"] .arc {
+	stroke: var(--semantic-color-icon-warning);
+}
+
+.ring[data-level="negative"] .arc {
+	stroke: var(--semantic-color-icon-negative);
+}
+
+.panel {
+	display: grid;
+	gap: 16px;
+	inline-size: min(260px, 80vw);
+}
+
+.row {
+	display: grid;
+	gap: 6px;
+}
+
+.line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-variant-numeric: tabular-nums;
+}
+
+.name {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.line strong {
+	font-weight: 600;
+}
+
+.track {
+	block-size: 6px;
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+.quiet {
+	font: var(--semantic-typography-ui-secondary);
+	color: var(--semantic-color-text-secondary);
+}
+
+.more {
+	padding-block-start: 12px;
+	border-block-start: 1px solid var(--semantic-color-border-secondary);
+	color: var(--semantic-color-text-link);
+	text-decoration: none;
+}
+
+.more:hover {
+	text-decoration: underline;
+}

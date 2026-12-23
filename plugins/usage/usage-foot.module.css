@@ -1,0 +1,124 @@
+/* Pi's own foot's measures (its `coding.module.css` and `rail.module.css`); the `--rail-*` are the sidebar's. */
+.foot {
+	--foot-inset: calc(
+		var(--rail-inset, 8px) -
+		(var(--semantic-dimension-size-small) - var(--semantic-dimension-size-icon)) /
+		2
+	);
+	--foot-start: calc(var(--foot-inset) + var(--rail-row-start, 0px));
+	--semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
+
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block: var(--semantic-dimension-space-padding-x-large) 0;
+	padding-inline: var(--foot-start) calc(var(--foot-inset) + var(--rail-row-end, 0px));
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.compact {
+	flex-direction: column;
+	padding-inline-end: var(--foot-start);
+}
+
+.drawer {
+	flex-wrap: wrap;
+	padding-block-start: var(--semantic-dimension-space-padding-medium);
+	padding-inline: calc(var(--foot-inset) + var(--rail-row-end, 0px))
+		calc(var(--rail-inset, 8px) + var(--semantic-dimension-space-gap-small));
+}
+
+.foot > [data-icon-button]::before {
+	inline-size: var(--semantic-dimension-size-small);
+	block-size: var(--semantic-dimension-size-small);
+}
+
+.foot > [data-icon-button][aria-pressed="true"]::before {
+	border: var(--semantic-dimension-border-width-default) solid var(--toggle-edge, transparent);
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+@media (prefers-contrast: more) {
+	.foot > [aria-pressed="true"] {
+		--toggle-edge: var(--semantic-color-border-primary);
+	}
+}
+
+@media (forced-colors: active) {
+	.foot > [aria-pressed="true"] {
+		--toggle-edge: Highlight;
+	}
+}
+
+@media (width < 48rem) {
+	.foot > [data-icon-button] {
+		block-size: var(--semantic-dimension-size-medium);
+		inline-size: var(--semantic-dimension-size-medium);
+	}
+}
+
+.mark,
+.collapse {
+	inline-size: var(--semantic-dimension-size-small);
+	block-size: var(--semantic-dimension-size-small);
+}
+
+.mark {
+	display: grid;
+	flex: none;
+	place-items: center;
+	color: var(--semantic-color-icon-primary);
+}
+
+.drawer .mark {
+	margin-inline-end: auto;
+}
+
+.compact .mark {
+	margin-block-start: calc(var(--semantic-dimension-space-gap-medium) - var(--semantic-dimension-space-gap-small));
+}
+
+.collapse {
+	margin: 0;
+}
+
+.wide .collapse {
+	margin-inline: calc(var(--semantic-dimension-space-gap-medium) - var(--semantic-dimension-space-gap-small)) auto;
+}
+
+.collapse[aria-expanded="false"]:not(:active) {
+	background: var(--semantic-color-background-fill-ghost-neutral);
+}
+
+@media (hover: hover) {
+	.collapse[aria-expanded="false"]:hover:not(:active) {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.glyph {
+	position: relative;
+	display: inline-flex;
+}
+
+.dot {
+	position: absolute;
+	inset-block-start: 1px;
+	inset-inline-end: 1px;
+	inline-size: var(--semantic-dimension-space-padding-small);
+	block-size: var(--semantic-dimension-space-padding-small);
+	border-radius: 50%;
+	background: var(--semantic-color-icon-information);
+	box-shadow: 0 0 0 2px var(--semantic-color-background-canvas);
+	pointer-events: none;
+}
+
+@media (forced-colors: active) {
+	.dot {
+		background: CanvasText;
+		forced-color-adjust: none;
+	}
+}

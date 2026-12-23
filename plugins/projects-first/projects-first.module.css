@@ -1,0 +1,11 @@
+/* Pi draws each level of the sidebar's tree as one list: its sessions, then its places (projects, folders). It marks
+ * each row's item with which it is (`plugins/coding/rail-sections.tsx`, `WorkspaceItem`), so the places go first here.
+ * Without the marks (a Pi that draws it otherwise) nothing changes. */
+[data-coding-places] ul:has(> [data-coding-item-of]) {
+	/* biome-ignore lint/correctness/noUnknownProperty: newer than Biome; Tab goes through the rows as they are seen. */
+	reading-flow: flex-visual;
+}
+
+[data-coding-places] ul > [data-coding-item-of="place"] {
+	order: -1;
+}

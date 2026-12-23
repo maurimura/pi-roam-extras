@@ -1,0 +1,37 @@
+.root {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.time {
+	font-variant-numeric: tabular-nums;
+}
+
+.wave {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	block-size: 20px;
+	color: var(--semantic-color-text-negative);
+}
+
+.bar {
+	flex: none;
+	inline-size: 2px;
+	block-size: 2px;
+	border-radius: 1px;
+	background: currentColor;
+	transition: block-size 70ms linear;
+}
+
+/* While dictating, the button's own Send (which finishes first) stands in for the message box's. */
+[data-composer-field]:has(.busy) [data-composer-send] {
+	display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bar {
+		transition: none;
+	}
+}
