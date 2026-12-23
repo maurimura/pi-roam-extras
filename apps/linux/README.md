@@ -17,6 +17,8 @@ Use either `--pi` or `--dir`, not both. Names start with a lowercase letter or d
 lowercase letters, digits, underscores or hyphens. Use a dedicated data directory for `--dir`, not a project
 folder: `pi-roam start` makes the directory private (mode `0700`).
 
+The app asks before saving downloads and before granting clipboard read/write, microphone or camera permission. Decline unexpected requests.
+
 Windows for the same Pi share a sign-in. If the page signs out, choose **Sign In** to continue.
 If the page takes longer than eight seconds, you can reload or, when a page is available, choose **Show Anyway**.
 

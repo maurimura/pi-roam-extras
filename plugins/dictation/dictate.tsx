@@ -2,8 +2,8 @@
 // records, Send finishes it, puts the words in and sends the message, through the message box's own submit.
 
 import { Composer, IconButton } from "@earendil-works/elanor-react";
-import { PAGE_SIGN_IN_STORAGE, reportError } from "@earendil-works/pi-roam/v1";
-import { type Command, Popover, useKeyMatch, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
+import { PAGE_SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
+import { type Command, Popover, useKeyMatch, useMe, useMessages, usePopup } from "@earendil-works/pi-roam/v1/web";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./dictate.module.css";
@@ -19,7 +19,12 @@ type Problem = MicFailure | "silence" | "missing";
 const SEND: Command = { id: "pi.transcript.send", title: messages.message("send"), keys: ["enter"] };
 
 /** The composer's dictation button. */
-export function Dictate({ insert, focus }: ComposerButtonProps) {
+export function Dictate(props: ComposerButtonProps) {
+	const me = useMe();
+	return me?.kind === "person" && me.owner ? <OwnerDictate {...props} /> : null;
+}
+
+function OwnerDictate({ insert, focus }: ComposerButtonProps) {
 	const { t } = useMessages(messages);
 	const composer = Composer.useActions();
 	const [level, setLevel] = useState<() => number>(() => () => 0);
@@ -63,9 +68,7 @@ export function Dictate({ insert, focus }: ComposerButtonProps) {
 			setPhase("recording");
 		} catch (error) {
 			if (signal?.aborted === true) return;
-			const why = micFailure(error);
-			if (why === "failed") reportError("dictation: no recording began", error);
-			fail(why);
+			fail(micFailure(error));
 		}
 	};
 
@@ -82,7 +85,14 @@ export function Dictate({ insert, focus }: ComposerButtonProps) {
 			const body = await ended.stop();
 			// Pi sets no cookies: a request of the page's own carries its sign-in itself, as the sign-in plugin's do.
 			const headers = { Authorization: `Bearer ${sessionStorage.getItem(PAGE_SIGN_IN_STORAGE) ?? ""}` };
-			const response = await fetch(TRANSCRIBE_PATH, { method: "POST", headers, body, signal });
+			const response = await fetch(TRANSCRIBE_PATH, {
+				method: "POST",
+				headers,
+				body,
+				signal,
+				mode: "same-origin",
+				redirect: "error",
+			});
 			if (!response.ok) throw new Error(`dictation: the server answered ${response.status}`);
 			const answer = (await response.json()) as Transcribed;
 			if (signal.aborted) return;
@@ -92,9 +102,9 @@ export function Dictate({ insert, focus }: ComposerButtonProps) {
 			focus();
 			// With whatever else is in the message; what the message box won't send yet stays in it.
 			if (then.current === "send") composer.submit();
-		} catch (error) {
+		} catch {
+			// A JSON parse error can include the response text. Never report it.
 			if (signal.aborted) return;
-			reportError("dictation: a recording got no text", error);
 			fail("failed");
 		}
 	};

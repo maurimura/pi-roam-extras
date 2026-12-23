@@ -2,7 +2,7 @@
 
 An Android companion for an existing Pi. **Open Radius** shows Radius, and your Pi in it, full screen inside the app, and the app reopens at the Pi you last used. A Pi you add by its own HTTPS address opens in your browser instead. The phone does not run the Pi server. This is an independent project, not an official Earendil app.
 
-Since 0.2.0, sign-in to Radius is kept in the app's own page view (`PiActivity`). Uploads, downloads (`assets/saves.js`, `Saves`) and the microphone work only for Radius and its Pis (`Shell.isTrusted`); links to other sites open in the browser. `docs/parity.md` describes 0.1.0, which opened everything in the browser.
+Since 0.2.0, sign-in to Radius is kept in the app's own page view (`PiActivity`). With Radius at the top of the page, the app asks before granting microphone access or saving a file (up to 256 MiB) for Radius or a Pi. Check the requesting host, particularly for shared Pis. Uploads use the system picker; WebView does not identify which embedded frame requested the file. Only pick files for uploads you initiated. `docs/parity.md` describes 0.1.0, which opened everything in the browser.
 
 [Start screen, light](docs/start-light.png) and [dark](docs/start-dark.png) · [Phone setup, desktop feature comparison and limitations](docs/parity.md)
 

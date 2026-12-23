@@ -42,6 +42,8 @@
     <string name="retry">Try again</string>
     <string name="back_to_radius">Back to Radius</string>
     <string name="no_app">No app on this phone can open that link.</string>
+    <string name="ask_microphone">Allow %1$s to use the microphone for this request?</string>
+    <string name="ask_download">Save a file from %1$s?\n\n%2$s</string>
     <string name="no_microphone">Pi Roam can’t use the microphone. Allow it in this app’s settings on your phone.</string>
     <string name="saving">Saving %1$s…</string>
     <string name="saved_file">Saved %1$s to Downloads.</string>

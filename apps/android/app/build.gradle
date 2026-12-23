@@ -10,6 +10,10 @@ if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
 android {
     namespace 'dev.piroam.companion'
     compileSdk 35
+    lint {
+        // Public lint reports must not name the developer home directory.
+        absolutePaths = false
+    }
 
     defaultConfig {
         applicationId 'dev.piroam.companion'

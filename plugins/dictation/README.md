@@ -1,6 +1,6 @@
 # Voice dictation
 
-A microphone button in the message box: speak, and a Whisper model on the Pi's own machine turns it into text at the caret. Audio never leaves the machine and is not kept.
+For Pi owners only. The microphone button sends audio to the Pi's own machine, where Whisper turns it into text at the caret. No external transcription service is used. The server deletes its private temporary audio files after each request; an abrupt shutdown can leave files behind.
 
 Press the microphone beside Send, speak, press again. The words go in at the caret for you to edit; nothing is sent. Or press the Send arrow, or Enter (your key for Send), while recording: it finishes, puts the words in and sends the message. Enter while it transcribes sends too. The bars move with your voice; a flat row of dots means the microphone hears nothing. The language is detected. A recording ends by itself after ten minutes, and is dropped if you leave the message box's page.
 

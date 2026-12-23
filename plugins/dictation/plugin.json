@@ -3,5 +3,5 @@
 	"name": "m.dictation",
 	"version": "0.1.0",
 	"title": "Voice dictation",
-	"description": "A microphone button in the message box: speak, and a Whisper model on the Pi's own machine turns it into text at the caret. Audio never leaves the machine and is not kept."
+	"description": "For Pi owners: dictate into the message box. The recording goes to the Pi's own machine for transcription with Whisper."
 }

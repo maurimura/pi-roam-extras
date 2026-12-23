@@ -23,6 +23,15 @@ public class ShellTest {
     }
 
     @Test
+    public void requiresRadiusAboveAnEligibleRequester() {
+        String relay = "https://abc.rdtun.com/";
+        assertTrue(Shell.canRequest(Connections.RADIUS, relay));
+        assertFalse(Shell.canRequest("https://example.org", relay));
+        assertFalse(Shell.canRequest(Connections.RADIUS, "https://example.org"));
+        assertFalse(Shell.canRequest(null, relay));
+    }
+
+    @Test
     public void remembersPisWithoutSecrets() {
         assertEquals("https://radius.earendil.com/pi/org/1", Shell.remembered("https://radius.earendil.com/pi/org/1"));
         assertEquals(
@@ -40,6 +49,8 @@ public class ShellTest {
         assertEquals("_.._etc_passwd", Shell.fileName("../../etc/passwd").replaceFirst("^_\\.\\._", "_.._"));
         assertEquals("download", Shell.fileName(" .. "));
         assertEquals("download", Shell.fileName(null));
+        assertEquals("file_gnp.exe", Shell.fileName("file\u202egnp.exe"));
+        assertFalse(Shell.fileName("a" + ".".repeat(119) + "b").startsWith("."));
         assertFalse(Shell.fileName("a/b\\c\n.txt").matches(".*[/\\\\\n].*"));
     }
 }

@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -33,27 +34,60 @@ import org.json.JSONObject;
  */
 final class Saves implements WebViewCompat.WebMessageListener {
     private static final class Save {
+        JavaScriptReplyProxy sender;
+        int bytes;
         String name;
         Uri uri;
         File file;
         OutputStream out;
     }
 
+    private final PiActivity activity;
     private final Context context;
+    // The page normally waits for each acknowledgement. Bound work even if it doesn't.
+    private final Semaphore slots = new Semaphore(8);
     private final Map<String, Save> open = new HashMap<>();
     private final ExecutorService disk = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    Saves(Context context) {
-        this.context = context.getApplicationContext();
+    Saves(PiActivity activity) {
+        this.activity = activity;
+        this.context = activity.getApplicationContext();
     }
 
     @Override
     public void onPostMessage(
             WebView view, WebMessageCompat message, Uri origin, boolean mainFrame, JavaScriptReplyProxy reply) {
-        if (!Shell.isTrusted(origin.toString())) return;
+        String source = origin.toString();
+        if (!Shell.canRequest(view.getUrl(), source) || message.getType() != WebMessageCompat.TYPE_STRING) return;
         String text = message.getData();
-        if (text != null && !disk.isShutdown()) disk.execute(() -> take(text, reply));
+        if (text == null || text.length() > 270_000 || disk.isShutdown() || !slots.tryAcquire()) return;
+        disk.execute(() -> {
+            try {
+                JSONObject data = new JSONObject(text);
+                String id = data.getString("id");
+                if (id.length() > 64) return;
+                if ("start".equals(data.getString("kind"))) {
+                    String name = Shell.fileName(data.optString("name"));
+                    main.post(() -> {
+                        if (disk.isShutdown()) return;
+                        activity.confirm(context.getString(R.string.ask_download, Shell.host(source), name), allowed -> {
+                            if (allowed && !disk.isShutdown() && Shell.canRequest(view.getUrl(), source)) {
+                                disk.execute(() -> take(id, data, reply));
+                            } else {
+                                answer(reply, id, false);
+                            }
+                        });
+                    });
+                } else {
+                    take(id, data, reply);
+                }
+            } catch (JSONException | RuntimeException malformed) {
+                // No valid request to answer.
+            } finally {
+                slots.release();
+            }
+        });
     }
 
     /** Drops what is half written. */
@@ -65,16 +99,19 @@ final class Saves implements WebViewCompat.WebMessageListener {
         disk.shutdown();
     }
 
-    private void take(String text, JavaScriptReplyProxy reply) {
-        String id = "";
-        Save save = null;
+    private void take(String id, JSONObject message, JavaScriptReplyProxy reply) {
+        Save save = open.get(id);
+        // The reply proxy identifies the JS object in one frame, unlike a page-supplied id.
+        if (save != null && save.sender != reply) {
+            answer(reply, id, false);
+            return;
+        }
         try {
-            JSONObject message = new JSONObject(text);
-            id = message.getString("id");
-            save = open.get(id);
             switch (message.getString("kind")) {
                 case "start":
+                    if (save != null || open.size() >= 4) throw new IOException("busy");
                     save = new Save();
+                    save.sender = reply;
                     save.name = Shell.fileName(message.optString("name"));
                     open.put(id, save);
                     start(save);
@@ -82,7 +119,10 @@ final class Saves implements WebViewCompat.WebMessageListener {
                     break;
                 case "piece":
                     if (save == null) throw new IOException("no such save");
-                    save.out.write(Base64.decode(message.getString("data"), Base64.DEFAULT));
+                    byte[] piece = Base64.decode(message.getString("data"), Base64.DEFAULT);
+                    save.bytes += piece.length;
+                    if (save.bytes > 256 * 1024 * 1024) throw new IOException("too large");
+                    save.out.write(piece);
                     break;
                 case "end":
                     if (save == null) throw new IOException("no such save");

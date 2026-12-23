@@ -30,12 +30,16 @@ function engine() {
 	};
 }
 
-let last: Promise<unknown> = Promise.resolve();
+let last: Promise<void> = Promise.resolve();
 
 /** The words in `recording`, in the language spoken; waits for the recordings before it. `signal` ends the work. */
 export function transcribe(recording: Uint8Array, signal: AbortSignal | undefined): Promise<Transcribed> {
 	const turn = last.then(() => transcribeNow(recording, signal));
-	last = turn.catch(() => {});
+	// Keep completion only, not the previous transcript or a child process error.
+	last = turn.then(
+		() => undefined,
+		() => undefined,
+	);
 	return turn;
 }
 

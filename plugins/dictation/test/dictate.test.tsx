@@ -48,6 +48,7 @@ beforeEach(async () => {
 	answering = Promise.resolve();
 	page = await pageStandIns(
 		{
+			as: { person: ids.person("anna"), name: "Anna", owner: true },
 			tree: { workspace: pi, kind: ids.kind("pi.things.pi"), name: "Root", things: [] },
 			serve: [],
 			builtIns: ["things", "transcript", "mentions", "preferences"],
@@ -72,6 +73,8 @@ beforeEach(async () => {
 		MediaRecorder: FakeRecorder,
 		// Refuses a request without the page's sign-in, as the server does: Pi has no cookie to fall back on.
 		fetch: async (_url: string, init: RequestInit) => {
+			assert.equal(init.mode, "same-origin");
+			assert.equal(init.redirect, "error");
 			posted += 1;
 			if (new Headers(init.headers).get("authorization") !== "Bearer id.secret") {
 				return new Response(null, { status: 401 });

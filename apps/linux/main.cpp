@@ -136,6 +136,9 @@ public:
 	}
 
 protected:
+	// Page errors may contain private URLs or application data. Keep them out of the desktop journal.
+	void javaScriptConsoleMessage(JavaScriptConsoleMessageLevel, const QString &, int, const QString &) override {}
+
 	bool acceptNavigationRequest(const QUrl &url, NavigationType type, bool mainFrame) override
 	{
 		if (!mainFrame || ours(url) || url.scheme() == "about") return true;
@@ -168,7 +171,7 @@ public:
 		view = new QWebEngineView(this);
 		page = new Page(profile, view);
 		view->setPage(page);
-		page->settings()->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, true);
+		page->settings()->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, false);
 		page->settings()->setAttribute(QWebEngineSettings::FullScreenSupportEnabled, true);
 		page->settings()->setAttribute(QWebEngineSettings::ScrollAnimatorEnabled, true);
 		page->settings()->setAttribute(QWebEngineSettings::ErrorPageEnabled, false);
@@ -763,24 +766,36 @@ private:
 		if (!page->ours(permission.origin())) return permission.deny();
 		QString wants;
 		switch (permission.permissionType()) {
-		case Type::Notifications:
-		case Type::ClipboardReadWrite: return permission.grant();
+		case Type::Notifications: return permission.grant();
+		case Type::ClipboardReadWrite: wants = "read and write the clipboard"; break;
 		case Type::MediaAudioCapture: wants = "use the microphone"; break;
 		case Type::MediaVideoCapture: wants = "use the camera"; break;
 		case Type::MediaAudioVideoCapture: wants = "use the camera and microphone"; break;
 		default: return permission.deny();
 		}
-		const auto answer = QMessageBox::question(this, "Pi Roam", "Allow Pi to " + wants + "?");
+		const auto answer = QMessageBox::question(this, "Pi Roam", "Allow Pi to " + wants + "?",
+			QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+		if (!permission.isValid()) return;
 		answer == QMessageBox::Yes ? permission.grant() : permission.deny();
 	}
 };
 
 static void onDownload(QWebEngineDownloadRequest *download)
 {
-	const QDir folder(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
-	folder.mkpath(".");
+	const auto path = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
 	const QFileInfo wanted(QFileInfo(download->downloadFileName()).fileName());
 	QString name = wanted.fileName();
+	if (path.isEmpty() || name.isEmpty() || name.startsWith('.') || QApplication::activeModalWidget()) return;
+	// A download can come from a frame, not necessarily from Pi or a click. No automatic writes.
+	QPointer<QWebEngineDownloadRequest> pending(download);
+	QMessageBox confirm(QMessageBox::Question, "Pi Roam", "Save this file to Downloads?",
+		QMessageBox::Save | QMessageBox::Cancel);
+	confirm.setTextFormat(Qt::PlainText);
+	confirm.setInformativeText(name);
+	confirm.setDefaultButton(QMessageBox::Cancel);
+	if (confirm.exec() != QMessageBox::Save || !pending) return;
+	const QDir folder(path);
+	if (!folder.mkpath(".")) return;
 	for (int n = 1; folder.exists(name); n++) {
 		name = wanted.completeBaseName() + QString(" (%1)").arg(n);
 		if (!wanted.suffix().isEmpty()) name += "." + wanted.suffix();
@@ -851,6 +866,7 @@ int main(int argc, char **argv)
 
 	PiChannel channel(choice);
 	auto *profile = new QWebEngineProfile("pi-" + choice.key(), &app);
+	profile->setPersistentPermissionsPolicy(QWebEngineProfile::PersistentPermissionsPolicy::AskEveryTime);
 	QObject::connect(profile, &QWebEngineProfile::downloadRequested, &app, &onDownload);
 	profile->setNotificationPresenter([](std::unique_ptr<QWebEngineNotification> notification) {
 		notification->show();

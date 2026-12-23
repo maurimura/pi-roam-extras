@@ -36,6 +36,11 @@ final class Shell {
         return isRadius(url) || host(url).endsWith(RELAY);
     }
 
+    /** A sign-in page outside Radius must not be able to host privileged frames. */
+    static boolean canRequest(String top, String origin) {
+        return isRadius(top) && isTrusted(origin);
+    }
+
     /**
      * What to open next time for a page at {@code url}: a Pi's page at Radius, without query and fragment, which can
      * carry secrets. Null for any other page.
@@ -48,9 +53,9 @@ final class Shell {
 
     /** A file name safe to create, from one a page gave. */
     static String fileName(String name) {
-        String safe = name == null ? "" : name.replaceAll("[\\p{Cntrl}/\\\\:*?\"<>|]", "_").trim();
+        String safe = name == null ? "" : name.replaceAll("[\\p{Cntrl}\\p{Cf}/\\\\:*?\"<>|]", "_").trim();
+        if (safe.length() > 120) safe = safe.substring(safe.length() - 120).trim();
         while (safe.startsWith(".")) safe = safe.substring(1);
-        if (safe.length() > 120) safe = safe.substring(safe.length() - 120);
         return safe.isEmpty() ? "download" : safe;
     }
 }

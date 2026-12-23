@@ -2,6 +2,7 @@ package dev.piroam.companion;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Context;
@@ -22,6 +23,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
@@ -34,6 +36,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import java.io.ByteArrayOutputStream;
@@ -42,6 +45,7 @@ import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -59,7 +63,10 @@ public final class PiActivity extends Activity {
     private View site;
     private TextView siteHost;
     private ValueCallback<Uri[]> choosing;
+    private boolean picking;
+    private AlertDialog prompt;
     private PermissionRequest microphone;
+    private boolean askingAndroid;
     private boolean failed;
     private int top;
     private int bottom;
@@ -113,6 +120,7 @@ public final class PiActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         CookieManager.getInstance().setAcceptCookie(true);
         // A Pi's page is another site than the Radius page it is framed in, and its access is a cookie.
@@ -134,7 +142,10 @@ public final class PiActivity extends Activity {
         Set<String> origins = new HashSet<>(Arrays.asList(Connections.RADIUS, "https://*.rdtun.com"));
         WebViewCompat.addWebMessageListener(web, "piRoamSaves", origins, saves);
         WebViewCompat.addWebMessageListener(web, "piRoamLook", origins, (view, message, origin, mainFrame, reply) -> {
-            if (Shell.isTrusted(origin.toString())) look(message.getData());
+            if (Shell.canRequest(view.getUrl(), origin.toString()) && message.getType() == WebMessageCompat.TYPE_STRING) {
+                String text = message.getData();
+                if (text != null && text.length() <= 256) look(text);
+            }
         });
         addScript("saves.js", origins);
         addScript("look.js", origins);
@@ -202,7 +213,7 @@ public final class PiActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (choosing != null) choosing.onReceiveValue(null);
+        cancelRequests();
         saves.close();
         ((ViewGroup) web.getParent()).removeView(web);
         web.destroy();
@@ -242,6 +253,7 @@ public final class PiActivity extends Activity {
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap icon) {
+            cancelRequests();
             failed = false;
             boolean other = !Shell.isRadius(url);
             site.setVisibility(other ? View.VISIBLE : View.GONE);
@@ -283,11 +295,19 @@ public final class PiActivity extends Activity {
     }
 
     private final class Chrome extends WebChromeClient {
+        // Console errors can contain one-time URLs. Don't forward page output to logcat.
+        @Override
+        public boolean onConsoleMessage(ConsoleMessage message) {
+            return true;
+        }
+
         @Override
         public boolean onCreateWindow(WebView view, boolean dialog, boolean gesture, Message result) {
             if (!gesture) return false;
             // The new window's address arrives only once it loads: this one waits for it, and never shows.
             WebView window = new WebView(PiActivity.this);
+            window.getSettings().setAllowFileAccess(false);
+            window.getSettings().setAllowContentAccess(false);
             window.setWebViewClient(new WebViewClient() {
                 private boolean done;
 
@@ -317,9 +337,10 @@ public final class PiActivity extends Activity {
 
         @Override
         public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
-            if (choosing != null) choosing.onReceiveValue(null);
+            // WebChromeClient exposes the top URL, not the requesting frame. Always use the system picker.
+            if (picking || !Shell.isRadius(view.getUrl())) return false;
             choosing = callback;
-            Intent choose = new Intent(Intent.ACTION_GET_CONTENT)
+            Intent choose = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("*/*")
                     .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
@@ -329,6 +350,7 @@ public final class PiActivity extends Activity {
             }
             try {
                 startActivityForResult(choose, CHOOSE_FILES);
+                picking = true;
                 return true;
             } catch (ActivityNotFoundException error) {
                 choosing = null;
@@ -340,42 +362,83 @@ public final class PiActivity extends Activity {
         public void onPermissionRequest(PermissionRequest request) {
             boolean audioOnly = Arrays.equals(
                     request.getResources(), new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-            if (!audioOnly || !Shell.isTrusted(request.getOrigin().toString())) {
+            String origin = request.getOrigin().toString();
+            if (!audioOnly || microphone != null || askingAndroid || !Shell.canRequest(web.getUrl(), origin)) {
                 request.deny();
-            } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                request.grant(request.getResources());
-            } else {
-                if (microphone != null) microphone.deny();
-                microphone = request;
-                requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, ASK_MICROPHONE);
+                return;
             }
+            // The Android grant belongs to the whole app. It says nothing about this particular Pi.
+            microphone = request;
+            confirm(getString(R.string.ask_microphone, Shell.host(origin)), allowed -> {
+                if (microphone != request) return;
+                if (allowed && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    askingAndroid = true;
+                    requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, ASK_MICROPHONE);
+                } else {
+                    finishMicrophone(allowed);
+                }
+            });
         }
 
         @Override
         public void onPermissionRequestCanceled(PermissionRequest request) {
-            if (microphone == request) microphone = null;
+            if (microphone != request) return;
+            microphone = null;
+            if (!askingAndroid && prompt != null) prompt.cancel();
+        }
+    }
+
+    /** One native confirmation at a time. A page cannot approve its own request. */
+    void confirm(String message, Consumer<Boolean> answer) {
+        if (prompt != null || askingAndroid || !hasWindowFocus() || isFinishing() || isDestroyed()) {
+            answer.accept(false);
+            return;
+        }
+        prompt = new AlertDialog.Builder(this)
+                .setMessage(message)
+                .setNegativeButton(R.string.cancel, (dialog, which) -> answer.accept(false))
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> answer.accept(true))
+                .setOnCancelListener(dialog -> answer.accept(false))
+                .setOnDismissListener(dialog -> { if (prompt == dialog) prompt = null; })
+                .show();
+    }
+
+    private void cancelRequests() {
+        if (prompt != null) prompt.cancel();
+        finishMicrophone(false);
+        if (choosing != null) choosing.onReceiveValue(null);
+        choosing = null;
+    }
+
+    private void finishMicrophone(boolean allowed) {
+        PermissionRequest request = microphone;
+        microphone = null;
+        if (request == null) return;
+        if (allowed && Shell.canRequest(web.getUrl(), request.getOrigin().toString())) {
+            request.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        } else {
+            request.deny();
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
-        if (code != ASK_MICROPHONE || microphone == null) return;
-        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-            microphone.grant(microphone.getResources());
-        } else {
-            microphone.deny();
-            Toast.makeText(this, R.string.no_microphone, Toast.LENGTH_LONG).show();
-        }
-        microphone = null;
+        if (code != ASK_MICROPHONE || !askingAndroid) return;
+        askingAndroid = false;
+        boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+        if (!granted) Toast.makeText(this, R.string.no_microphone, Toast.LENGTH_LONG).show();
+        finishMicrophone(granted);
     }
 
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code != CHOOSE_FILES || choosing == null) return;
+        if (code != CHOOSE_FILES) return;
+        picking = false;
+        if (choosing == null) return;
         Uri[] files = null;
-        if (result == RESULT_OK && data != null) {
+        if (result == RESULT_OK && data != null && Shell.isRadius(web.getUrl())) {
             ClipData several = data.getClipData();
             if (several != null) {
                 files = new Uri[several.getItemCount()];
@@ -387,8 +450,10 @@ public final class PiActivity extends Activity {
         if (files != null) {
             for (Uri file : files) {
                 // Only files another app offers, never one of this app's own.
-                if (!"content".equals(file.getScheme())) files = null;
-                if (files == null) break;
+                if (file == null || !"content".equals(file.getScheme())) {
+                    files = null;
+                    break;
+                }
             }
         }
         choosing.onReceiveValue(files);

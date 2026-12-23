@@ -60,8 +60,8 @@
 					await send({ kind: "piece", id, data: base64(next.value.subarray(i, i + PIECE)) });
 			}
 			await send({ kind: "end", id });
-		} catch (error) {
-			console.error("Pi Roam for Android: download failed", error);
+		} catch {
+			// A fetch error can contain a one-time download URL.
 			await send({ kind: "failed", id }).catch(() => {});
 		}
 	};

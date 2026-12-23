@@ -1,1 +1,16 @@
 node_modules/
+
+# Local credentials, signing material and diagnostics
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+keystore.properties
+*.log
+*.heapsnapshot
+report.*.json

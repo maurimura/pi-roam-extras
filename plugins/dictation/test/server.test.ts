@@ -8,7 +8,7 @@ import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
-import { owner, testServer } from "@earendil-works/pi-roam/v1/testing";
+import { person as guest, owner, testServer } from "@earendil-works/pi-roam/v1/testing";
 import { TRANSCRIBE_PATH } from "../own.ts";
 import { loudest, transcribe, wordsOf } from "../transcribe.ts";
 
@@ -55,7 +55,7 @@ it("joins segments and drops punctuation alone", () => {
 	assert.equal(loudest(Buffer.alloc(3200)), 0);
 });
 
-it("answers the owner over the route, and nobody without a sign-in", { skip }, async () => {
+it("refuses strangers and signed-in guests, and keeps recordings out of error reports", async () => {
 	// The sources alone: Pi's own plugins may be in this folder's `node_modules`, and no plugin lies in another.
 	const root = join(mkdtempSync(join(tmpdir(), "dictation-test-")), "pi-dictation");
 	const source = fileURLToPath(new URL("../", import.meta.url));
@@ -66,18 +66,28 @@ it("answers the owner over the route, and nobody without a sign-in", { skip }, a
 		const body = readFileSync(SPEECH);
 		assert.equal((await fetch(url, { method: "POST", body })).status, 401);
 		// A sign-in of the real sign-in plugin, sent as the page sends it.
-		const { person, name } = await owner(server, context);
-		const { token } = await server.host.root(async (ctx) => {
-			const signIns = await ctx.get(SignIns, {});
-			return await signIns.issue(
-				{ person, name, provider: "test", subject: "owner", label: "test", kind: "browser" },
-				ctx,
-			);
-		}, context);
-		const headers = { authorization: `Bearer ${token}`, origin: `http://127.0.0.1:${server.port}` };
-		const response = await fetch(url, { method: "POST", body, headers });
-		assert.equal(response.status, 200);
-		assert.equal(((await response.json()) as { kind: string }).kind, "text");
+		const post = async ({ person, name }: Awaited<ReturnType<typeof owner>>, recording: Buffer<ArrayBuffer>) => {
+			const { token } = await server.host.root(async (ctx) => {
+				const signIns = await ctx.get(SignIns, {});
+				return await signIns.issue(
+					{ person, name, provider: "test", subject: person, label: "test", kind: "browser" },
+					ctx,
+				);
+			}, context);
+			const headers = { authorization: `Bearer ${token}`, origin: `http://127.0.0.1:${server.port}` };
+			return fetch(url, { method: "POST", body: recording, headers });
+		};
+		assert.equal((await post(await guest(server, { name: "Guest" }, context), body)).status, 403);
+		const me = await owner(server, context);
+		const invalid = await post(me, Buffer.from("not audio"));
+		assert.equal(invalid.status, 200);
+		assert.match(invalid.headers.get("cache-control") ?? "", /no-store/);
+		assert.equal(((await invalid.json()) as { kind: string }).kind, "failed");
+		if (!skip) {
+			const response = await post(me, body);
+			assert.equal(response.status, 200);
+			assert.equal(((await response.json()) as { kind: string }).kind, "text");
+		}
 		assert.deepEqual(server.errors, []);
 	} finally {
 		await server.close(context);
