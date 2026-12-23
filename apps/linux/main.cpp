@@ -3,8 +3,9 @@
 // It follows the macOS and Windows apps of https://github.com/earendil-works/pi (MIT, see LICENSE-pi):
 //  - PiChannel asks the server over <data directory>/server.sock for its port and for one-time owner links.
 //  - Window signs the page in with such a link (kept in the page's localStorage, as in a browser), then shows it.
-//  - Bridge is the host's side of apps/roam/plugins/host-bridge/spec: hello/ready/appearance/signedOut.
-// The window keeps the desktop's own title bar, so the bridge reports no covered areas.
+//  - Bridge is the host's side of apps/roam/plugins/host-bridge/spec, with the capabilities signIn, route and pointer.
+//  - DesktopBar has the window's own controls and says where they cover the page. The window keeps the desktop's title
+//    bar, and the page is not covered, unless the controls are integrated into the page's top row.
 
 #include <QtWebEngineWidgets>
 #include <QWebChannel>
@@ -13,11 +14,18 @@
 #include <QDBusMessage>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <fcntl.h>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "lifecycle.h"
+#include "page_scripts.h"
+#include "pi-choice.h"
+#include "desktop-bar.h"
+#include "pi-switcher.h"
 
 static const QString kSignedInPath = QStringLiteral("/_pi-roam/signed-in");
 
@@ -43,21 +51,22 @@ public:
 	enum Status { Ok, NoPi, Starting, NotOwners, Failed };
 	using Answer = std::function<void(Status, QJsonObject)>;
 
-	explicit PiChannel(QString name) : name(std::move(name)) {}
+	explicit PiChannel(PiChoice choice) : choice(std::move(choice)) {}
 
-	const QString name;
-
-	QString directory() const
-	{
-		return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/pi/pis/" + name;
-	}
+	const PiChoice choice;
 
 	void ask(QObject *context, const QJsonObject &request, Answer answer) const
 	{
 		// The answer decides which origin the window trusts: the directory and the peer must be this user's.
-		struct stat info {};
-		if (stat(QFile::encodeName(directory()).constData(), &info) != 0) return later(context, answer, NoPi);
-		if (info.st_uid != getuid() || (info.st_mode & 077)) return later(context, answer, NotOwners);
+		const int opened = open(QFile::encodeName(choice.directory).constData(), O_PATH | O_DIRECTORY | O_CLOEXEC);
+		if (opened < 0) return later(context, answer, errno == ENOENT ? NoPi : NotOwners);
+		const std::shared_ptr<void> held(nullptr, [opened](void *) { close(opened); });
+		struct stat info {}, found {};
+		if (fstat(opened, &info) != 0 || info.st_uid != getuid()) return later(context, answer, NotOwners);
+		// No Pi ran here yet: its start makes the directory private.
+		if (fstatat(opened, "server.sock", &found, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT)
+			return later(context, answer, NoPi);
+		if (info.st_mode & 077) return later(context, answer, NotOwners);
 
 		auto *socket = new QLocalSocket(context);
 		auto *timer = new QTimer(socket);
@@ -90,7 +99,9 @@ public:
 			else finish(kind == "running" || kind == "answer" ? Ok : Failed, object);
 		});
 		timer->start(5000);
-		socket->connectToServer(directory() + "/server.sock");
+		// Through the directory just checked: always that one, and short enough for a socket's address (108 bytes).
+		QObject::connect(socket, &QObject::destroyed, [held] {});
+		socket->connectToServer(QString("/proc/self/fd/%1/server.sock").arg(opened));
 	}
 
 private:
@@ -139,13 +150,16 @@ public:
 	}
 };
 
+#include "sign-in-group.h"
+
 class Window : public QWidget
 {
 	Q_OBJECT
 public:
 	Window(PiChannel &channel, QWebEngineProfile *profile, const QUrl &start = {})
-		: channel(channel), profile(profile), route(start)
+		: channel(channel), profile(profile)
 	{
+		route.learn(start);
 		setAttribute(Qt::WA_DeleteOnClose);
 		setWindowTitle("Pi Roam");
 		resize(1280, 840);
@@ -164,70 +178,94 @@ public:
 		message->setAlignment(Qt::AlignCenter);
 		message->setWordWrap(true);
 		message->setTextInteractionFlags(Qt::TextSelectableByMouse);
-		retry = new QPushButton("Try Again");
+		retry = new QPushButton;
 		connect(retry, &QPushButton::clicked, this, &Window::begin);
-		cover = new QWidget;
-		auto *box = new QVBoxLayout(cover);
+		showAnyway = new QPushButton("Show Anyway");
+		connect(showAnyway, &QPushButton::clicked, this, [this] {
+			life.showAnyway();
+			follow();
+		});
+		coverPage = new QWidget;
+		coverPage->setFocusPolicy(Qt::StrongFocus);
+		auto *box = new QVBoxLayout(coverPage);
 		box->addStretch();
 		box->addWidget(message);
 		box->addWidget(retry, 0, Qt::AlignHCenter);
+		box->addWidget(showAnyway, 0, Qt::AlignHCenter);
 		box->addStretch();
 
 		// StackAll keeps the page rendering under the cover: it says `ready` only once it painted.
 		stack = new QStackedLayout(this);
 		stack->setStackingMode(QStackedLayout::StackAll);
-		stack->addWidget(cover);
+		stack->addWidget(coverPage);
 		stack->addWidget(view);
-		cover->setAutoFillBackground(true);
+		coverPage->setAutoFillBackground(true);
+		view->setEnabled(false);
+
+		bar = new DesktopBar(this, view, channel.choice, [this] { goHome(); });
+		bar->changed = [this] { tellValues(); };
+		bar->leaveFullScreen = [this] { fullScreen(false); };
+		bar->askPointer = [this](QPointF at) {
+			pointer.reset();
+			if (QRectF(0, 0, 100000, 100000).contains(at)) pointer = at; // The bridge's lengths.
+			givePointer();
+		};
 
 		auto *bridge = new Bridge(this);
 		auto *web = new QWebChannel(this);
 		web->registerObject("piHost", bridge);
 		page->setWebChannel(web);
-		installHandler();
+		installScripts();
 		connect(bridge, &Bridge::received, this, &Window::onMessage);
 
-		connect(page, &QWebEnginePage::titleChanged, this, [this](const QString &title) {
-			const bool titled = shown && !title.isEmpty() && !title.startsWith("127.0.0.1");
-			setWindowTitle(titled ? title : "Pi Roam");
+		connect(page, &QWebEnginePage::titleChanged, this, &Window::updateTitle);
+		connect(page, &QWebEnginePage::navigationRequested, this, [this](QWebEngineNavigationRequest &request) {
+			if (request.isMainFrame() && !allows(request.url())) request.reject();
 		});
-		connect(page, &QWebEnginePage::loadFinished, this, &Window::onLoaded);
-		connect(page, &QWebEnginePage::urlChanged, this, [this](const QUrl &url) {
-			if (shown && page->ours(url) && !url.path().startsWith("/_")) route = url;
-		});
+		connect(page, &QWebEnginePage::loadingChanged, this, &Window::onLoading);
 		connect(page, &QWebEnginePage::newWindowRequested, this, [this](QWebEngineNewWindowRequest &request) {
+			if (step != Step::Shown) return;
 			const auto url = request.requestedUrl();
 			if (page->ours(url)) (new Window(this->channel, this->profile, url))->open();
 			else if (request.isUserInitiated()) Page::openOutside(url);
 		});
 		connect(page, &QWebEnginePage::fullScreenRequested, this, [this](QWebEngineFullScreenRequest request) {
 			request.accept();
-			request.toggleOn() ? showFullScreen() : showNormal();
+			fullScreen(request.toggleOn());
 		});
 		connect(page, &QWebEnginePage::windowCloseRequested, this, &QWidget::close);
-		connect(page, &QWebEnginePage::renderProcessTerminated, this, [this] {
-			if (recovered.isValid() && recovered.elapsed() < 30000) return fail("The page stopped working.");
-			recovered.start();
-			QTimer::singleShot(0, this, &Window::begin);
-		});
+		connect(page, &QWebEnginePage::renderProcessTerminated, this, &Window::onCrashed);
 		connect(page, &QWebEnginePage::permissionRequested, this, &Window::onPermission);
 
 		eightSeconds.setSingleShot(true);
-		connect(&eightSeconds, &QTimer::timeout, this, &Window::uncover);
+		eightSeconds.setInterval(8000);
+		connect(&eightSeconds, &QTimer::timeout, this, [this] {
+			life.tooSlow();
+			follow();
+		});
 
-		shortcut(QKeySequence("Ctrl+R"), [this] { reload(); });
-		shortcut(QKeySequence("F5"), [this] { reload(); });
+		// Once for a held key: the repeats would find the page covered and sign in.
+		shortcut(QKeySequence("Ctrl+R"), [this] { reload(); })->setAutoRepeat(false);
+		shortcut(QKeySequence("F5"), [this] { reload(); })->setAutoRepeat(false);
 		shortcut(QKeySequence("Ctrl+Shift+N"), [this] { (new Window(this->channel, this->profile))->open(); });
 		shortcut(QKeySequence("Ctrl+W"), [this] { close(); });
 		shortcut(QKeySequence("Ctrl+Q"), [] { QApplication::closeAllWindows(); });
-		shortcut(QKeySequence("Alt+Left"), [this] { view->back(); });
-		shortcut(QKeySequence("Alt+Right"), [this] { view->forward(); });
+		shortcut(QKeySequence("Alt+Left"), [this] { go(view->history()->backItem()); });
+		shortcut(QKeySequence("Alt+Right"), [this] { go(view->history()->forwardItem()); });
+		shortcut(QKeySequence("Alt+Home"), [this] { goHome(); })->setAutoRepeat(false);
 		shortcut(QKeySequence("Ctrl+0"), [this] { zoom(1); });
 		shortcut(QKeySequence("Ctrl+-"), [this] { zoom(view->zoomFactor() - 0.1); });
 		shortcut(QKeySequence("Ctrl+="), [this] { zoom(view->zoomFactor() + 0.1); });
 		shortcut(QKeySequence("Ctrl++"), [this] { zoom(view->zoomFactor() + 0.1); });
-		shortcut(QKeySequence("F11"), [this] { isFullScreen() ? showNormal() : showFullScreen(); });
+		shortcut(QKeySequence("F11"), [this] { fullScreen(!isFullScreen()); });
 		view->setZoomFactor(QSettings().value("zoom", 1.0).toDouble());
+	}
+
+	/// The page and the widgets go after this window's members: what their end tells must not reach them.
+	~Window() override
+	{
+		delete bar;
+		page->disconnect(this);
 	}
 
 	void open()
@@ -244,27 +282,41 @@ protected:
 	}
 
 private:
-	enum Step { Idle, SigningIn, Loading };
+	using Step = Lifecycle::Step;
+	static constexpr auto SigningIn = Step::SigningIn;
 
 	PiChannel &channel;
 	QWebEngineProfile *profile;
-	QUrl route;
+	Route route; // Where the page is or was last, for a sign-in or a crash to load again.
 	QWebEngineView *view;
 	Page *page;
-	QWidget *cover;
+	QWidget *coverPage;
 	QLabel *message;
-	QPushButton *retry;
+	QPushButton *retry, *showAnyway;
 	QStackedLayout *stack;
+	DesktopBar *bar;
 	QTimer eightSeconds;
-	QElapsedTimer waited, recovered, signedOutAt;
-	Step step = Idle;
-	bool shown = false, startedServer = false;
-	qint64 sequence = 0;
+	QElapsedTimer waited;
+	Lifecycle life;
+	const Step &step = life.step(); // Changed through `life` only; `follow()` then shows it.
+	QString words; // What the cover says while connecting, signing in or failed.
+	bool startedServer = false;
+	bool timed = false; // Whether the log has the time until the page was shown.
+	enum { NoDocument, Asked, Started } signInDocument = NoDocument; // The sign-in document's load under way.
 	int attempt = 0; // Answers of an earlier attempt are dropped.
+	QJsonObject told; // The values the page was sent last.
+	QString routed; // The document that told its route: it follows a `navigate`.
+	std::optional<QPointF> pointer; // Where the pointer is in the page's top row, while it is there.
+	bool pointerGiven = false; // Whether the page was last given a point.
+	qint64 ask = 0; // The number of the pointer given last: only answers to it count.
+	bool wasShown = false; // At the last `follow()`.
+	bool wasMaximized = false; // Before full screen: some desktops forget it meanwhile.
 
-	void shortcut(const QKeySequence &keys, std::function<void()> action)
+	QShortcut *shortcut(const QKeySequence &keys, std::function<void()> action)
 	{
-		connect(new QShortcut(keys, this), &QShortcut::activated, this, std::move(action));
+		auto *made = new QShortcut(keys, this);
+		connect(made, &QShortcut::activated, this, std::move(action));
+		return made;
 	}
 
 	void zoom(double factor)
@@ -273,73 +325,178 @@ private:
 		QSettings().setValue("zoom", view->zoomFactor());
 	}
 
-	void reload() { shown ? view->reload() : begin(); }
+	/// Into full screen, or back to the window as it was: `showNormal()` would lose that it was maximized.
+	void fullScreen(bool on)
+	{
+		if (on == isFullScreen()) return;
+		auto state = windowState();
+		if (on) wasMaximized = state & Qt::WindowMaximized;
+		else if (std::exchange(wasMaximized, false)) state |= Qt::WindowMaximized;
+		state.setFlag(Qt::WindowFullScreen, on);
+		if (on) state &= ~Qt::WindowMinimized;
+		setWindowState(state);
+	}
 
-	/// Gives the page the WebKit message handler the macOS app has, over Qt's web channel.
-	void installHandler()
+	/// As a browser's: loads again what is shown or didn't show. Never signs in from the signed-out cover.
+	void reload()
+	{
+		if (step == Step::Shown) view->reload();
+		else if (step == Step::Loading || step == Step::Failed) begin();
+	}
+
+	/// Back or Forward, to the very next entry: the view's own skip a page that went on by itself, and Back would then
+	/// end at the sign-in document, where the window lets nobody go.
+	void go(const QWebEngineHistoryItem &item)
+	{
+		// The same entries as the bar's buttons (DesktopBar::leads).
+		if (step == Step::Shown && item.isValid() && !item.url().path().startsWith("/_pi-roam/"))
+			view->history()->goToItem(item);
+	}
+
+	/// The Pi's first page, without a reload where the page follows the app.
+	void goHome()
+	{
+		if (step != Step::Shown) return;
+		if (life.isAnswered() && routed == life.current())
+			send(routed, {{"kind", "navigate"}, {"version", 1}, {"key", "/"}, {"entry", "push"}});
+		else page->load(at("/"));
+	}
+
+	void installScripts()
 	{
 		QFile library(":/qtwebchannel/qwebchannel.js");
 		if (!library.open(QIODevice::ReadOnly)) qFatal("Qt's qwebchannel.js is missing");
-		QWebEngineScript script;
-		script.setName("pi-host");
-		script.setInjectionPoint(QWebEngineScript::DocumentCreation);
-		script.setWorldId(QWebEngineScript::MainWorld);
-		script.setRunsOnSubFrames(false);
-		script.setSourceCode("(() => {" + QString::fromUtf8(library.readAll()) + R"js(
-			let host;
-			const waiting = [];
-			const handler = { postMessage(message) {
-				const text = JSON.stringify(message);
-				if (host) host.post(text); else waiting.push(text);
-			} };
-			Object.defineProperty(window, "webkit", { value: { messageHandlers: { piHost: handler } } });
-			new QWebChannel(qt.webChannelTransport, (channel) => {
-				host = channel.objects.piHost;
-				for (const text of waiting.splice(0)) host.post(text);
-			});
-		})();)js");
-		page->scripts().insert(script);
+		const auto install = [this](const QString &name, const QString &source, quint32 world) {
+			QWebEngineScript script;
+			script.setName(name);
+			script.setInjectionPoint(QWebEngineScript::DocumentCreation);
+			script.setWorldId(world);
+			script.setRunsOnSubFrames(false);
+			script.setSourceCode(source);
+			page->scripts().insert(script);
+		};
+		install("pi-host", bridgeScript(QString::fromUtf8(library.readAll())), QWebEngineScript::MainWorld);
+		install("pi-cover", inertScript(), QWebEngineScript::ApplicationWorld);
 	}
 
-	void say(const QString &text, bool canRetry = false)
+	/// Shows what `life` says now, after everything that may have changed it.
+	void follow()
 	{
-		shown = false;
+		if (step != Step::Loading || life.isSlow()) eightSeconds.stop();
+		else if (!eightSeconds.isActive()) eightSeconds.start();
+
+		switch (step) {
+		case Step::Connecting:
+		case Step::SigningIn: cover(words); break;
+		case Step::Loading:
+			life.isSlow() ? cover("The page isn't responding.", "Reload") : cover("Loading Pi…");
+			break;
+		case Step::Shown: uncover(); break;
+		case Step::SignedOut: cover("Signed out of Pi", "Sign In"); break;
+		case Step::Failed: cover(words, "Try Again"); break;
+		}
+		updateTitle();
+
+		const bool shown = step == Step::Shown;
+		if (std::exchange(wasShown, shown) != shown) {
+			// Where the pointer was before the cover came says nothing once it goes.
+			if (!shown) pointer.reset();
+			givePointer();
+			bar->pointerControl(true);
+		}
+		bar->refresh(shown); // Last: the page or the cover was just raised.
+	}
+
+	/// Covers the page with `text`, and a button named `action` that signs in and loads the page again.
+	void cover(const QString &text, const QString &action = {})
+	{
 		message->setText(text);
-		retry->setVisible(canRetry);
-		stack->setCurrentWidget(cover);
-		cover->raise();
-	}
-
-	void fail(const QString &text)
-	{
-		attempt++;
-		step = Idle;
-		eightSeconds.stop();
-		say(text, true);
+		retry->setText(action);
+		retry->setVisible(!action.isEmpty());
+		showAnyway->setVisible(life.offersShowAnyway());
+		if (view->isEnabled()) {
+			view->setEnabled(false); // Keeps the keyboard out; it goes on painting.
+			setInert(true);
+			coverPage->setFocus();
+		}
+		stack->setCurrentWidget(coverPage);
+		coverPage->raise();
+		// Where the keyboard was in the page, it goes to what the person can do.
+		if (coverPage->hasFocus() && !action.isEmpty()) retry->setFocus();
 	}
 
 	void uncover()
 	{
-		if (step != Loading) return;
-		step = Idle;
-		eightSeconds.stop();
-		shown = true;
-		qDebug("Page shown after %lld ms", static_cast<long long>(waited.elapsed()));
+		if (view->isEnabled()) return;
+		if (!std::exchange(timed, true))
+			qDebug("Page shown after %lld ms", static_cast<long long>(waited.elapsed()));
+		view->setEnabled(true);
+		setInert(false);
+		message->clear(); // Still there under the page, for a screen reader.
 		stack->setCurrentWidget(view);
 		view->raise();
 		view->setFocus();
-		const auto title = page->title();
-		if (!title.isEmpty()) setWindowTitle(title);
 	}
 
-	void begin()
+	/// A new document starts inert. If this reaches one instead of the page it was for, its start covers it again.
+	void setInert(bool inert)
+	{
+		page->runJavaScript(QString("if (location.origin === %1) globalThis.piCover?.(%2);")
+			.arg(quoted(page->origin.toString()), inert ? "true" : "false"), QWebEngineScript::ApplicationWorld);
+	}
+
+	void updateTitle()
+	{
+		const auto title = page->title();
+		const bool titled = step == Step::Shown && !title.isEmpty() && !title.startsWith("127.0.0.1");
+		setWindowTitle(titled ? title : "Pi Roam");
+	}
+
+	/// Says how connecting goes.
+	void say(const QString &text)
+	{
+		words = text;
+		follow();
+	}
+
+	/// Gives up what is under way: the person decides how to go on.
+	void fail(const QString &text)
 	{
 		attempt++;
-		step = Idle;
-		startedServer = false;
+		life.fail();
+		say(text);
+	}
+
+	/// The Pi can't be reached, or a sign-in failed without a refusal: connects again, once until a page is shown or the
+	/// person acts; then fails with `text`.
+	void recover(const QString &text)
+	{
+		if (!life.recover()) return fail(text);
+		connectAfter(1000);
+	}
+
+	/// The person's Try Again, Reload or Sign In, or a new window.
+	void begin()
+	{
+		life.personActed();
+		connectAfter(0);
+	}
+
+	void connectAfter(int delay)
+	{
+		learnRoute();
+		attempt++;
+		life.connecting();
+		signInDocument = NoDocument;
+		startedServer = timed = false;
 		waited.start();
 		say("Connecting to Pi…");
-		connectToPi();
+		QTimer::singleShot(delay, this, [this, mine = attempt] { if (mine == attempt) connectToPi(); });
+	}
+
+	void learnRoute()
+	{
+		if (page->ours(page->url())) route.learn(page->url());
 	}
 
 	void connectToPi()
@@ -349,9 +506,7 @@ private:
 			const int port = answer["port"].toInt();
 			if (status == PiChannel::Ok && port > 0 && port < 65536) {
 				page->origin = QUrl(QString("http://127.0.0.1:%1").arg(port));
-				step = SigningIn;
-				page->load(at(kSignedInPath));
-				return;
+				return openSignIn();
 			}
 			if (status == PiChannel::NotOwners)
 				return fail("Pi's data directory isn't private to your user, so the app won't trust it.");
@@ -364,11 +519,7 @@ private:
 	bool startServer()
 	{
 		startedServer = true;
-		const auto home = QDir::homePath();
-		auto program = QStandardPaths::findExecutable("pi-roam");
-		if (program.isEmpty())
-			program = QStandardPaths::findExecutable("pi-roam",
-				{home + "/.local/bin", home + "/.local/share/pi/install/current/bin"});
+		const auto program = PiSwitcher::command();
 		if (program.isEmpty()) {
 			fail("The pi-roam command isn't installed.");
 			return false;
@@ -376,8 +527,8 @@ private:
 		say("Starting Pi…");
 		QProcess process;
 		process.setProgram(program);
-		if (channel.name != "default") process.setArguments({"--pi", channel.name});
-		process.setWorkingDirectory(home);
+		process.setArguments(channel.choice.arguments + QStringList{"start"});
+		process.setWorkingDirectory(QDir::homePath());
 		// Its output holds an owner link: never logged.
 		process.setStandardOutputFile(QProcess::nullDevice());
 		process.setStandardErrorFile(QProcess::nullDevice());
@@ -393,15 +544,73 @@ private:
 		return url;
 	}
 
-	void onLoaded(bool ok)
+	bool isSignIn(const QUrl &url) const
 	{
-		// The sign-in document answers 401 without a sign-in: the script checks where it runs, `ok` says nothing.
+		return page->ours(url) && url.path(QUrl::FullyEncoded) == kSignedInPath;
+	}
+
+	/// Signing in, the page may go nowhere but to the sign-in document; else never there (Back would find it): it has
+	/// no bridge to say `ready`.
+	bool allows(const QUrl &url) const
+	{
+		if (step == Step::Connecting) return false;
+		return step == SigningIn ? signInDocument != NoDocument && isSignIn(url) : !isSignIn(url);
+	}
+
+	void openSignIn()
+	{
+		life.signingIn();
+		signInDocument = Asked;
+		page->load(at(kSignedInPath));
+		// Also the time the web engine takes to start.
+		QTimer::singleShot(10000, this, [this, mine = attempt] {
+			if (mine == attempt && signInDocument != NoDocument) recover("Pi isn't reachable.");
+		});
+	}
+
+	/// A main-frame load started or ended; moves within a document aren't loads.
+	void onLoading(const QWebEngineLoadingInfo &info)
+	{
+		const bool started = info.status() == QWebEngineLoadingInfo::LoadStartedStatus;
 		if (step == SigningIn) {
-			if (page->url().path() == kSignedInPath) checkSignIn();
-			else fail("Couldn't open Pi's sign-in page.");
-		} else if (step == Loading && !ok) {
-			fail("Pi's page didn't load.");
+			// The page's own load the sign-in document replaced ends first: not this one's end.
+			if (started && signInDocument == Asked && isSignIn(info.url())) signInDocument = Started;
+			if (started || signInDocument != Started) return;
+			signInDocument = NoDocument;
+			// Without a sign-in it answers 401, a document all the same.
+			const bool answered = info.status() == QWebEngineLoadingInfo::LoadSucceededStatus ||
+				info.errorDomain() == QWebEngineLoadingInfo::HttpStatusCodeDomain;
+			answered && isSignIn(page->url()) ? checkSignIn() : recover("Pi isn't reachable.");
+		} else if (started) {
+			life.navigationStarted();
+		} else {
+			const bool failed = info.status() == QWebEngineLoadingInfo::LoadFailedStatus;
+			if (life.navigationEnded(failed && isUnreachable(info))) recover("Pi isn't reachable.");
+			else follow();
 		}
+	}
+
+	/// Whether a load failed as if the Pi were gone, not over what it answered (a redirect loop, say).
+	static bool isUnreachable(const QWebEngineLoadingInfo &info)
+	{
+		// Chromium's net errors: timed out, socket not connected, network changed, and an answer that is empty or cut off.
+		static const QList<int> cut{-7, -15, -21, -324, -354, -355};
+		return info.errorDomain() == QWebEngineLoadingInfo::ConnectionErrorDomain || cut.contains(info.errorCode());
+	}
+
+	/// The page's process ended: the page is loaded again, once until it is shown, without a new sign-in.
+	void onCrashed()
+	{
+		life.documentLost();
+		if (step == SigningIn) return recover("The page stopped working."); // Its script answers no more.
+		if (step != Step::Loading && step != Step::Shown) return follow();
+		if (!life.recover()) return fail("The page stopped working.");
+		learnRoute();
+		attempt++;
+		life.load();
+		follow();
+		// Not within the signal: Qt is still taking the process down.
+		QTimer::singleShot(0, this, [this, mine = attempt] { if (mine == attempt) loadPage(); });
 	}
 
 	/// Runs the async `body` in the Pi's sign-in document, apart from the page's own scripts, and gives its answer.
@@ -426,98 +635,119 @@ private:
 			});
 	}
 
+	/// Signs the page's document in, in turn with the Pi's other windows (sign-in-group.h).
 	void checkSignIn()
 	{
-		run(R"js(
-			const token = localStorage.getItem("pi.sign-in");
-			if (token === null) return "none";
-			const response = await fetch("/_pi-roam/signed-in", { headers: { authorization: "Bearer " + token },
-				cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000) });
-			if (response.status === 401) {
-				if (localStorage.getItem("pi.sign-in") === token) localStorage.removeItem("pi.sign-in");
-				return "refused";
-			}
-			return response.status === 200 ? "valid" : "failed";)js",
-			[this](const QString &answer) {
-				if (answer == "valid") loadPage();
-				else if (answer == "failed") fail("Couldn't check the sign-in with Pi.");
-				else redeem();
-			});
+		SignInGroup::of(profile, channel)->takeTurn({
+			.window = this,
+			.origin = page->origin,
+			.counts = [this, mine = attempt] { return mine == attempt && step == SigningIn; },
+			.patient = [this] { return waited.elapsed() < 90000; },
+			.run = [this](const QString &body, std::function<void(QString)> answer) { run(body, std::move(answer)); },
+			.done = [this](SignInGroup::Outcome outcome) { redeemed(outcome); },
+		});
 	}
 
-	void redeem()
+	void redeemed(SignInGroup::Outcome outcome)
 	{
-		channel.ask(this, {{"kind", "command"}, {"name", "owner-link"}},
-			[this, mine = attempt](auto status, const QJsonObject &answer) {
-				if (mine != attempt) return;
-				if (status == PiChannel::Starting && waited.elapsed() < 90000) {
-					QTimer::singleShot(500, this, [this, mine] { if (mine == attempt) redeem(); });
-					return;
-				}
-				const QUrl link(answer["value"].toString());
-				const auto token = link.fragment(QUrl::FullyEncoded);
-				const QStringList paths{"/_pi-roam/sign-in/owner/", "/_p4/sign-in/owner/"};
-				if (status != PiChannel::Ok || !page->ours(link) || !paths.contains(link.path()) || token.isEmpty())
-					return fail("Pi gave no sign-in link.");
-				run(QString(R"js(
-					const response = await fetch(%1, { method: "POST", headers: { "content-type": "application/json" },
-						body: JSON.stringify({ token: %2 }), cache: "no-store", redirect: "error",
-						signal: AbortSignal.timeout(5000) });
-					if (response.status !== 200) return "failed";
-					const answer = await response.json();
-					if (typeof answer?.token !== "string" || answer.token === "") return "failed";
-					localStorage.setItem("pi.sign-in", answer.token);
-					return "kept";)js").arg(quoted(link.path()), quoted(token)),
-					[this](const QString &answer) {
-						if (answer == "kept") loadPage();
-						else fail("Couldn't sign in to Pi.");
-					});
-			});
+		using Outcome = SignInGroup::Outcome;
+		switch (outcome) {
+		case Outcome::Kept: return loadPage();
+		case Outcome::Unchecked: return recover("Couldn't check the sign-in with Pi.");
+		case Outcome::NoLink: return recover("Pi gave no sign-in link.");
+		case Outcome::Refused: return fail("Pi refused the sign-in link: another one was asked for meanwhile.");
+		case Outcome::Failed: return recover("Couldn't sign in to Pi.");
+		}
 	}
 
+	/// Loads the page where it was last, covered until it says `ready`.
 	void loadPage()
 	{
-		step = Loading;
-		eightSeconds.start(8000); // A page that never says `ready` is shown as it is.
-		QUrl target = at("/");
-		if (!route.isEmpty()) {
-			target.setPath(route.path());
-			target.setQuery(route.query(QUrl::FullyEncoded));
-		}
-		page->load(target);
+		life.load();
+		follow();
+		page->load(route.on(page->origin));
 	}
 
-	void send(const QJsonObject &detail)
+	/// Sends `detail` to `document` only: if another is there by now, it says its own `hello`.
+	void send(const QString &document, const QJsonObject &detail)
 	{
-		page->runJavaScript(QString("if (location.origin === %1) dispatchEvent(new CustomEvent('pi-host', { detail: %2 }));")
-			.arg(quoted(page->origin.toString()),
+		page->runJavaScript(QString("if (location.origin === %1 && webkit.messageHandlers.piHost.document === %2) "
+			"dispatchEvent(new CustomEvent('pi-host', { detail: %3 }));")
+			.arg(quoted(page->origin.toString()), quoted(document),
 				QString::fromUtf8(QJsonDocument(detail).toJson(QJsonDocument::Compact))),
 			QWebEngineScript::MainWorld);
 	}
 
-	void onMessage(const QJsonObject &message)
+	/// Tells the page the values if they changed; before the app's `hello` it takes none, and that brings them.
+	void tellValues()
 	{
-		if (message["version"].toInt() != 1 || !page->ours(page->url())) return;
+		const auto values = bar->values();
+		if (values == told) return;
+		const auto number = life.valuesChanged();
+		if (!number) return;
+		told = values;
+		send(life.current(), {{"kind", "values"}, {"version", 1}, {"sequence", number}, {"values", values}});
+	}
+
+	/// Asks the page what is at `pointer`, or tells it that the pointer left; covered, the page has none.
+	/// An answer on its way counts no more, even where nothing is sent.
+	void givePointer()
+	{
+		ask++;
+		const bool give = pointer && step == Step::Shown && bar->integrated();
+		if (!std::exchange(pointerGiven, give && life.reachesPage()) && !give) return;
+		if (!life.reachesPage()) return;
+		send(life.current(), {{"kind", "pointer"}, {"version", 1}, {"ask", ask},
+			{"at", give ? QJsonValue(QJsonObject{{"x", pointer->x()}, {"y", pointer->y()}}) : QJsonValue()}});
+	}
+
+	/// The page may answer one pointer several times, as what is under it changes.
+	void onPointer(const QString &document, const QJsonObject &message)
+	{
+		const auto control = message["control"];
+		if (!pointerGiven || message["ask"].toInteger() != ask || !life.counts(document, message["sequence"].toInteger()))
+			return;
+		if (control.isNull() || control.isObject()) bar->pointerControl(control.isObject());
+	}
+
+	/// What the bridge's script posts (page_scripts.h): a document's start, or a message of its page.
+	void onMessage(const QJsonObject &posted)
+	{
+		const auto document = posted["document"].toString();
+		if (posted["started"].toBool()) {
+			life.documentStarted(page->ours(page->url()) && !isSignIn(page->url()) ? document : QString());
+			return follow();
+		}
+		if (!page->ours(page->url()) || !life.listensTo(document)) return;
+
+		const auto message = posted["message"].toObject();
 		const auto kind = message["kind"].toString();
+		if (message["version"].toInteger() != 1) {
+			// Another version's bridge can't say `ready` to this one; its other messages mean nothing here.
+			if (kind == "hello" && message["version"].isDouble()) life.hidden(document);
+			return follow();
+		}
 		if (kind == "hello") {
 			applyAppearance(message["appearance"].toString());
-			send({{"kind", "hello"}, {"version", 1}, {"sequence", ++sequence},
-				{"values", QJsonObject{
-					{"insets", QJsonObject{{"top", 0}, {"right", 0}, {"bottom", 0}, {"left", 0}}},
-					// The page's whole top row is its own: full width at any size (the inset), the height it has in Radius.
-					{"titlebarArea", QJsonObject{{"x", 0}, {"y", 0}, {"width", view->width()}, {"height", 44}}},
-					{"titlebarAreaInsetRight", 0},
-					{"regions", QJsonArray{}}}},
-				{"capabilities", QJsonArray{"signIn"}}});
+			QJsonArray capabilities{"signIn", "route"};
+			if (bar->integrated()) capabilities << "pointer";
+			told = bar->values();
+			send(document, {{"kind", "hello"}, {"version", 1}, {"sequence", life.hello(document)},
+				{"values", told}, {"capabilities", capabilities}});
 		} else if (kind == "ready") {
-			if (message["sequence"].toInteger() >= sequence) uncover();
+			life.ready(document, message["sequence"].toInteger());
 		} else if (kind == "appearance") {
 			applyAppearance(message["preference"].toString());
+		} else if (kind == "route") {
+			routed = document;
+		} else if (kind == "pointer") {
+			return onPointer(document, message);
+		} else if (kind == "bye") {
+			life.hidden(document);
 		} else if (kind == "signedOut") {
-			if (signedOutAt.isValid() && signedOutAt.elapsed() < 30000) return fail("Pi signed this window out.");
-			signedOutAt.start();
-			begin();
+			life.signedOut(document, message["sequence"].toInteger());
 		}
+		follow();
 	}
 
 	/// The title bar and dialogs follow the theme chosen in Pi.
@@ -578,23 +808,37 @@ int main(int argc, char **argv)
 	options.setApplicationDescription("Pi Roam in a native window (unofficial Linux app)");
 	options.addHelpOption();
 	options.addVersionOption();
-	options.addOption({"pi", "The Pi to show, as pi-roam names it.", "name", "default"});
+	options.addOption({"pi", "The Pi of that name; without it the Pi named \"default\".", "name"});
+	options.addOption({"dir", "The Pi kept in any one directory.", "path"});
 	options.process(app);
-	const auto name = options.value("pi");
-	if (!QRegularExpression("^[A-Za-z0-9][A-Za-z0-9._-]*$").match(name).hasMatch()) {
-		qCritical("Not a Pi's name.");
-		return 2;
-	}
+	// On standard error whatever Qt's own messages go to (the journal, without a terminal).
+	const auto refuse = [](const QString &why, int code) {
+		fputs(qPrintable("pi-roam-app: " + why + "\n"), stderr);
+		return code;
+	};
+	const auto choice = PiChoice::of(app.arguments(), options.values("pi"), options.values("dir"));
+	if (!choice.refusal.isEmpty()) return refuse(choice.refusal, 2);
+	if (!options.positionalArguments().isEmpty())
+		return refuse("It takes no commands: name a Pi with --pi <name> or --dir <path>.", 2);
 
 	// One process per Pi (the profile's storage allows one): a second start raises the first's window.
 	const auto runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-	const auto socketPath = runtime + "/pi-roam-app-" + name + ".sock";
+	if (runtime.isEmpty()) return refuse("No runtime directory: XDG_RUNTIME_DIR must be private to your user.", 1);
+	// Half the key keeps the path short enough for a socket's address.
+	const auto socketPath = runtime + "/pi-roam-app-" + choice.key().first(32) + ".sock";
 	QLockFile lock(socketPath + ".lock");
 	lock.setStaleLockTime(0);
 	if (!lock.tryLock(100)) {
+		if (lock.error() != QLockFile::LockFailedError) return refuse("Can't write in " + runtime + ".", 1);
 		QLocalSocket first;
-		first.connectToServer(socketPath);
-		if (!first.waitForConnected(2000)) return 1;
+		// The first may have the lock and not listen yet.
+		for (int tries = 0; tries < 20 && first.state() != QLocalSocket::ConnectedState; tries++) {
+			if (tries > 0) QThread::msleep(100);
+			first.connectToServer(socketPath);
+			first.waitForConnected(100);
+		}
+		if (first.state() != QLocalSocket::ConnectedState)
+			return refuse("It already runs for this Pi, but doesn't answer.", 1);
 		first.write(qgetenv("XDG_ACTIVATION_TOKEN") + '\n');
 		first.waitForBytesWritten(1000);
 		return 0;
@@ -602,10 +846,11 @@ int main(int argc, char **argv)
 	QLocalServer::removeServer(socketPath);
 	QLocalServer server;
 	server.setSocketOptions(QLocalServer::UserAccessOption);
-	server.listen(socketPath);
+	if (!server.listen(socketPath))
+		return refuse("Can't listen on " + socketPath + ": " + server.errorString() + ".", 1);
 
-	PiChannel channel(name);
-	auto *profile = new QWebEngineProfile("pi-" + name, &app);
+	PiChannel channel(choice);
+	auto *profile = new QWebEngineProfile("pi-" + choice.key(), &app);
 	QObject::connect(profile, &QWebEngineProfile::downloadRequested, &app, &onDownload);
 	profile->setNotificationPresenter([](std::unique_ptr<QWebEngineNotification> notification) {
 		notification->show();
