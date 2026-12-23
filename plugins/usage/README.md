@@ -17,12 +17,4 @@ The providers' own usage addresses, the ones their apps use: `api.anthropic.com/
 
 ## Develop
 
-```sh
-npm install --ignore-scripts
-npm run format
-npm run check
-npm test
-npm run test:page
-```
-
-Until `@earendil-works/pi-roam` is on npm, `npm install` can't find it: install the other dev dependencies and copy the packages of the Pi's own install (`~/.local/share/pi/install/pi-roam/<version>/node_modules/`) into `node_modules`.
+From the repository's folder: see [its README](../../README.md#plugins).
