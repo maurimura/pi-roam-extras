@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pi Roam's type sizes and control shapes: text 16 and 14, headings 500 to 550 weight, corners 3 and 6. -->
+<resources>
+    <style name="Section">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/pi_ink</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">@font/niphra_sans_medium</item>
+    </style>
+    <style name="CardTitle" parent="Section">
+        <item name="android:textSize">21sp</item>
+    </style>
+    <style name="Body">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/pi_muted</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/niphra_sans</item>
+        <item name="android:lineSpacingMultiplier">1.1</item>
+    </style>
+    <style name="FieldLabel" parent="Body">
+        <item name="android:textColor">@color/pi_ink</item>
+        <item name="android:fontFamily">@font/niphra_sans_medium</item>
+    </style>
+    <style name="Field">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:background">@drawable/field</item>
+        <item name="android:textColor">@color/pi_ink</item>
+        <item name="android:textColorHint">@color/pi_muted</item>
+        <item name="android:textCursorDrawable">@drawable/cursor</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/niphra_sans</item>
+        <item name="android:importantForAutofill">no</item>
+    </style>
+    <style name="FieldError" parent="Body">
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:textColor">@color/pi_error</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:visibility">gone</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+    </style>
+    <style name="ActionBase">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/niphra_sans</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="ActionPrimary" parent="ActionBase">
+        <item name="android:background">@drawable/button_primary</item>
+        <item name="android:textColor">@color/pi_on_accent</item>
+    </style>
+    <style name="ActionSecondary" parent="ActionBase">
+        <item name="android:background">@drawable/button_secondary</item>
+        <item name="android:textColor">@color/pi_link</item>
+    </style>
+</resources>

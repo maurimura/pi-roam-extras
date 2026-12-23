@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Pi mark, as in Pi Roam's macOS app (assets/licenses/pi.txt). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.071429"
+        android:scaleY="0.071429"
+        android:translateX="34"
+        android:translateY="34">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M560,560H420V280H560V560Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M420,0V280H280V140H0V0H420Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M140,560H0V140H140V280H280V420H140V560Z" />
+    </group>
+</vector>

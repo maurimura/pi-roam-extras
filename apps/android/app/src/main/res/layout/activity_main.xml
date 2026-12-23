@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/pi_paper">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- MainActivity sets the side padding: at least 20dp, more when wider than a comfortable column. -->
+        <LinearLayout
+            android:id="@+id/content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="24dp"
+            android:paddingBottom="32dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_mark" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/Section"
+                        android:accessibilityHeading="true"
+                        android:text="@string/title"
+                        android:textSize="24sp"
+                        tools:targetApi="28" />
+
+                    <TextView
+                        style="@style/Body"
+                        android:text="@string/tagline"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:background="@drawable/card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/CardTitle"
+                    android:accessibilityHeading="true"
+                    android:text="@string/radius_title"
+                    tools:targetApi="28" />
+
+                <TextView
+                    style="@style/Body"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/radius_body" />
+
+                <Button
+                    android:id="@+id/open_radius"
+                    style="@style/ActionPrimary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/open_radius" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/Section"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    android:text="@string/your_pis"
+                    tools:targetApi="28" />
+
+                <TextView
+                    style="@style/Body"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="@string/direct_only"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/empty"
+                style="@style/Body"
+                android:layout_marginTop="6dp"
+                android:text="@string/no_pis" />
+
+            <LinearLayout
+                android:id="@+id/pis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/card"
+                android:divider="@drawable/row_divider"
+                android:orientation="vertical"
+                android:showDividers="middle"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/notice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/notice_text"
+                    style="@style/Body"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:accessibilityLiveRegion="polite" />
+
+                <Button
+                    android:id="@+id/undo"
+                    style="@style/ActionBase"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:text="@string/undo"
+                    android:textColor="@color/pi_link" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/add"
+                style="@style/ActionSecondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:contentDescription="@string/add_pi"
+                android:text="@string/add_pi_button" />
+
+            <LinearLayout
+                android:id="@+id/form"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/card"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/CardTitle"
+                    android:accessibilityHeading="true"
+                    android:text="@string/add_pi"
+                    tools:targetApi="28" />
+
+                <TextView
+                    style="@style/FieldLabel"
+                    android:layout_marginTop="14dp"
+                    android:labelFor="@+id/name"
+                    android:text="@string/name" />
+
+                <EditText
+                    android:id="@+id/name"
+                    style="@style/Field"
+                    android:imeOptions="actionNext|flagNoExtractUi"
+                    android:inputType="textCapSentences"
+                    android:maxLines="1"
+                    android:nextFocusForward="@+id/address" />
+
+                <TextView
+                    android:id="@+id/name_error"
+                    style="@style/FieldError" />
+
+                <TextView
+                    style="@style/FieldLabel"
+                    android:layout_marginTop="16dp"
+                    android:labelFor="@+id/address"
+                    android:text="@string/address" />
+
+                <EditText
+                    android:id="@+id/address"
+                    style="@style/Field"
+                    android:hint="@string/address_hint"
+                    android:imeOptions="actionDone|flagNoExtractUi"
+                    android:inputType="textUri"
+                    android:maxLines="1"
+                    android:textDirection="ltr" />
+
+                <TextView
+                    android:id="@+id/address_error"
+                    style="@style/FieldError" />
+
+                <TextView
+                    style="@style/Body"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/address_help"
+                    android:textSize="14sp" />
+
+                <TextView
+                    style="@style/Body"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/sign_in_help"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/cancel"
+                        style="@style/ActionSecondary"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="10dp"
+                        android:layout_weight="1"
+                        android:text="@string/cancel" />
+
+                    <Button
+                        android:id="@+id/save"
+                        style="@style/ActionPrimary"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:text="@string/save" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                style="@style/Body"
+                android:layout_marginTop="32dp"
+                android:gravity="center_horizontal"
+                android:text="@string/footer"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/sign_out"
+                style="@style/ActionBase"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:text="@string/sign_out"
+                android:textColor="@color/pi_link"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

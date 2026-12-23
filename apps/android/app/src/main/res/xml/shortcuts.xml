@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="start"
+        android:shortcutShortLabel="@string/start_screen">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="dev.piroam.companion.MainActivity"
+            android:targetPackage="dev.piroam.companion" />
+    </shortcut>
+</shortcuts>
